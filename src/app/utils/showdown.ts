@@ -12,6 +12,9 @@ export interface SetShowdown {
   objeto?: string;
   habilidad?: string;
   tera?: string;
+  amistad?: number;
+  dynamaxNivel?: number;
+  gigantamax?: boolean;
   nivel: number;
   naturaleza: string;
   shiny: boolean;
@@ -42,7 +45,14 @@ function leerStats(texto: string, valorInicial: number): Stats {
   return stats;
 }
 
+function entero(valor: string, maximo: number): number {
+  const numero = Number(valor);
+  if (!/^\d+$/.test(valor) || numero > maximo) throw new Error('importar.datos');
+  return numero;
+}
+
 export function parsearShowdown(texto: string): SetShowdown[] {
+  if (texto.length > 16000) throw new Error('importar.formato');
   const bloques = texto.trim().split(/\r?\n\s*\r?\n/).filter(Boolean);
   if (!bloques.length || bloques.length > MAX_MIEMBROS) throw new Error('importar.cupo');
   return bloques.map((bloque) => {
@@ -79,6 +89,12 @@ export function parsearShowdown(texto: string): SetShowdown[] {
           if (!/^(yes|no)$/i.test(valor)) throw new Error('importar.formato');
           set.shiny = valor.toLowerCase() === 'yes';
           break;
+        case 'happiness': set.amistad = entero(valor, 255); break;
+        case 'dynamax level': set.dynamaxNivel = entero(valor, 10); break;
+        case 'gigantamax':
+          if (!/^(yes|no)$/i.test(valor)) throw new Error('importar.formato');
+          set.gigantamax = valor.toLowerCase() === 'yes';
+          break;
         case 'tera type': set.tera = valor.toLowerCase(); break;
         case 'evs': set.evs = leerStats(valor, 0); break;
         case 'ivs': set.ivs = leerStats(valor, 31); break;
@@ -104,6 +120,7 @@ const NOMBRES_ESPECIALES: Record<string, string> = {
   'enamorus-incarnate': 'Enamorus', 'keldeo-ordinary': 'Keldeo', 'meloetta-aria': 'Meloetta',
   'aegislash-shield': 'Aegislash', 'lycanroc-midday': 'Lycanroc', 'mimikyu-disguised': 'Mimikyu',
   'toxtricity-amped': 'Toxtricity', 'urshifu-single-strike': 'Urshifu',
+  'eiscue-ice': 'Eiscue', 'morpeko-full-belly': 'Morpeko', 'indeedee-male': 'Indeedee',
   'basculegion-male': 'Basculegion', 'palafin-zero': 'Palafin',
 };
 

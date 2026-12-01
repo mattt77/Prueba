@@ -34,6 +34,9 @@ export interface MiembroEquipo {
   habilidad?: string;
   objeto?: string;
   tera?: string;
+  amistad?: number;
+  dynamaxNivel?: number;
+  gigantamax?: boolean;
 }
 
 export interface Equipo {

@@ -77,12 +77,13 @@ export class ShowdownService {
       }
       if (ataques.some((a) => !a) || (set.habilidad && !habilidad) ||
         !this.nombres.clavesNaturalezas().includes(set.naturaleza) ||
-        (set.tera && !TIPOS.includes(set.tera))) throw new Error('importar.datos');
+        (set.tera && set.tera !== 'stellar' && !TIPOS.includes(set.tera))) throw new Error('importar.datos');
 
       const miembro: MiembroEquipo = {
         ...this.equipos.crearMiembro(detalle),
         apodo: set.apodo, genero: set.genero, nivel: set.nivel, naturaleza: set.naturaleza,
-        habilidad, objeto, tera: set.tera, shiny: set.shiny, evs: set.evs, ivs: set.ivs,
+        habilidad, objeto, tera: set.tera, amistad: set.amistad,
+        dynamaxNivel: set.dynamaxNivel, gigantamax: set.gigantamax, shiny: set.shiny, evs: set.evs, ivs: set.ivs,
         ataques: ataques.filter((a): a is string => Boolean(a)),
       };
       if (!validarValores(miembro)) throw new Error('importar.datos');
@@ -109,6 +110,10 @@ export class ShowdownService {
     if (m.habilidad) lineas.push(`${traducido ? 'Habilidad' : 'Ability'}: ${this.nombre('ability', m.habilidad, traducido)}`);
     if (tera && m.tera) lineas.push(`${traducido ? 'Tipo tera' : 'Tera Type'}: ${traducido ?
       this.nombres.buscar('tipos', m.tera, 'es') : this.nombres.formatear(m.tera)}`);
+
+    if (m.amistad !== undefined) lineas.push(`${traducido ? 'Amistad' : 'Happiness'}: ${m.amistad}`);
+    if (m.dynamaxNivel !== undefined) lineas.push(`Dynamax Level: ${m.dynamaxNivel}`);
+    if (m.gigantamax) lineas.push(traducido ? 'Gigantamax: Sí' : 'Gigantamax: Yes');
 
     if (m.nivel !== 100) {
       lineas.push(`${traducido ? 'Nivel' : 'Level'}: ${m.nivel}`);

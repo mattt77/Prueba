@@ -2,7 +2,7 @@ import { CLAVES_STATS, ClaveStat, MAX_EV, MAX_EVS_TOTAL, MAX_IV, MiembroEquipo }
 import { StatBase } from '../models/pokemon.model';
 
 const ORDEN: ClaveStat[] = ['attack', 'defense', 'speed', 'special-attack', 'special-defense'];
-const NATURALEZAS = [
+export const NATURALEZAS = [
   'hardy', 'lonely', 'brave', 'adamant', 'naughty',
   'bold', 'docile', 'relaxed', 'impish', 'lax',
   'timid', 'hasty', 'serious', 'jolly', 'naive',

@@ -12,7 +12,7 @@ export interface Partida {
   fecha: number;
 }
 
-interface Estado {
+export interface Estado {
   version: 1;
   revision: number;
   equipos: Equipo[];
@@ -43,13 +43,16 @@ function esMiembro(valor: unknown): valor is MiembroEquipo {
     ['name', 'imagen', 'naturaleza'].every((clave) => typeof m[clave] === 'string') &&
     ['apodo', 'objeto', 'habilidad', 'tera'].every((clave) => m[clave] === undefined || typeof m[clave] === 'string') &&
     (m['genero'] === undefined || m['genero'] === 'M' || m['genero'] === 'F') &&
+    (m['amistad'] === undefined || (cantidad(m['amistad']) && m['amistad'] <= 255)) &&
+    (m['dynamaxNivel'] === undefined || (cantidad(m['dynamaxNivel']) && m['dynamaxNivel'] <= 10)) &&
+    (m['gigantamax'] === undefined || typeof m['gigantamax'] === 'boolean') &&
     typeof m['shiny'] === 'boolean' && Array.isArray(m['tipos']) && m['tipos'].every((t) => typeof t === 'string') &&
     Array.isArray(m['ataques']) && m['ataques'].length <= 4 && m['ataques'].every((a) => typeof a === 'string') &&
     CLAVES_STATS.every((c) => Object.hasOwn(m['evs'] as object, c) && Object.hasOwn(m['ivs'] as object, c)) &&
     validarValores(valor as unknown as MiembroEquipo);
 }
 
-function esEquipo(valor: unknown): valor is Equipo {
+export function esEquipo(valor: unknown): valor is Equipo {
   return objeto(valor) && typeof valor['id'] === 'string' && typeof valor['nombre'] === 'string' &&
     cantidad(valor['actualizado']) && Array.isArray(valor['miembros']) &&
     valor['miembros'].length <= MAX_MIEMBROS && valor['miembros'].every(esMiembro);
@@ -108,6 +111,21 @@ export class AlmacenamientoService {
     try { localStorage.setItem(DIARIO, texto); } catch { /* Preferences puede seguir disponible. */ }
     this.estado = siguiente;
     void this.persistir(texto);
+  }
+
+  validarRespaldo(valor: unknown): Estado {
+    const datos = recuperar(valor);
+    if (!datos || !objeto(valor) || !Array.isArray(valor['equipos']) ||
+      !Array.isArray(valor['partidas']) || !cantidad(valor['fichas']) ||
+      valor['equipos'].length !== datos.equipos?.length ||
+      valor['partidas'].length !== datos.partidas?.length ||
+      new Set(datos.equipos?.map((e) => e.id)).size !== valor['equipos'].length ||
+      new Set(datos.partidas?.map((partida) => partida.id)).size !== valor['partidas'].length ||
+      !['claro', 'oscuro', 'sistema'].includes(String(valor['tema'])) ||
+      (valor['idioma'] !== null && valor['idioma'] !== 'es' && valor['idioma'] !== 'en')) {
+      throw new Error('v2.backupError');
+    }
+    return { ...structuredClone(DEFAULT), ...datos };
   }
 
   private async inicializar() {

@@ -1,7 +1,9 @@
-import { AlmacenamientoService } from './almacenamiento.service';
+import { NATURALEZAS } from '../utils/competitivo';
+import { TIPOS } from './tipos.service';
+import { AlmacenamientoService, esEquipo } from './almacenamiento.service';
 import { Injectable } from '@angular/core';
 import { PokemonDetalle } from '../models/pokemon.model';
-import { CLAVES_STATS, Equipo, MAX_MIEMBROS, MiembroEquipo, Stats } from '../models/equipo.model';
+import { CLAVES_STATS, Equipo, MiembroEquipo, Stats } from '../models/equipo.model';
 import { environment } from '../../environments/environment';
 @Injectable({ providedIn: 'root' })
 export class EquipoService {
@@ -36,7 +38,12 @@ export class EquipoService {
   }
 
   guardar(equipo: Equipo): boolean {
-    if (equipo.miembros.length > MAX_MIEMBROS) return false;
+    if (!esEquipo(equipo) || !equipo.id.trim() || !equipo.nombre.trim() ||
+      equipo.miembros.some((m) => !/^[a-z0-9-]+$/.test(m.name) ||
+        !NATURALEZAS.includes(m.naturaleza) || (m.tera && m.tera !== 'stellar' && !TIPOS.includes(m.tera)) ||
+        new Set(m.ataques).size !== m.ataques.length ||
+        m.ataques.some((ataque) => !/^[a-z0-9-]+$/.test(ataque)) ||
+        [m.habilidad, m.objeto].some((id) => id !== undefined && !/^[a-z0-9-]+$/.test(id)))) return false;
     const estado = this.almacenamiento.consultar();
     const anterior = estado.equipos.find((e) => e.id === equipo.id);
     const shinys = (dato?: Equipo) => dato?.miembros.filter((m) => m.shiny).length ?? 0;
