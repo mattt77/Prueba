@@ -18,4 +18,7 @@ export interface PokemonDetalle {
   peso: number;
   stats: StatBase[];
   ataques: string[]; // claves en inglés de los ataques que puede aprender
+  especie: string;
+  shiny: string | null;
+  habilidades: { clave: string; oculta: boolean }[];
 }

@@ -1,82 +1,73 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PokemonDetalle, PokemonItem } from '../models/pokemon.model';
+import {
+  idDeReferencia, NodoEvolucion, ReferenciaApi, RespuestaEspecie, RespuestaPokemon,
+} from '../models/poke-api.model';
+import { PokeApiService } from './poke-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class PokemonService {
-  private cacheGeneraciones = new Map<number, PokemonItem[]>();
-  private cacheDetalles = new Map<number, PokemonDetalle>();
-  private cacheTodos?: PokemonItem[];
+  constructor(private api: PokeApiService) {}
 
-  constructor(private http: HttpClient) {}
+  getGeneraciones(): Observable<ReferenciaApi[]> {
+    return this.api.get<{ results: ReferenciaApi[] }>('generation').pipe(map((r) => r.results));
+  }
 
   getGeneracion(numero: number): Observable<PokemonItem[]> {
-    const guardado = this.cacheGeneraciones.get(numero);
-    if (guardado) {
-      return of(guardado);
-    }
-
-    return this.http
-      .get<any>(`${environment.pokeApiUrl}/generation/${numero}`)
-      .pipe(
-        map((res) => this.aItems(res.pokemon_species)),
-        tap((lista) => this.cacheGeneraciones.set(numero, lista))
-      );
+    return this.api.get<{ pokemon_species: ReferenciaApi[] }>(`generation/${numero}`)
+      .pipe(map((r) => this.aItems(r.pokemon_species)));
   }
 
   getTodos(): Observable<PokemonItem[]> {
-    if (this.cacheTodos) {
-      return of(this.cacheTodos);
-    }
-
-    return this.http
-      .get<any>(`${environment.pokeApiUrl}/pokemon-species?limit=2000`)
-      .pipe(
-        map((res) => this.aItems(res.results)),
-        tap((lista) => (this.cacheTodos = lista))
-      );
+    return this.api.get<{ results: ReferenciaApi[] }>('pokemon-species?limit=2000')
+      .pipe(map((r) => this.aItems(r.results)));
   }
 
-  getDetalle(id: number): Observable<PokemonDetalle> {
-    const guardado = this.cacheDetalles.get(id);
-    if (guardado) {
-      return of(guardado);
-    }
-
-    return this.http.get<any>(`${environment.pokeApiUrl}/pokemon/${id}`).pipe(
-      map(
-        (p): PokemonDetalle => ({
+  getDetalle(id: number | string): Observable<PokemonDetalle> {
+    return this.api.get<RespuestaPokemon>(`pokemon/${encodeURIComponent(id)}`).pipe(
+      map((p) => {
+        const arte = p.sprites.other?.['official-artwork'];
+        return {
           id: p.id,
           name: p.name,
-          imagen: `${environment.spritesUrl}/other/official-artwork/${p.id}.png`,
-          tipos: p.types.map((t: any) => t.type.name),
+          especie: p.species.name,
+          imagen: arte?.front_default ?? p.sprites.front_default ?? this.imagen(p.id),
+          shiny: arte?.front_shiny ?? null,
+          tipos: [...p.types].sort((a, b) => a.slot - b.slot).map((t) => t.type.name),
           altura: p.height / 10,
           peso: p.weight / 10,
-          stats: p.stats.map((s: any) => ({
-            clave: s.stat.name,
-            valor: s.base_stat,
-          })),
-          ataques: p.moves.map((m: any) => m.move.name),
-        })
-      ),
-      tap((detalle) => this.cacheDetalles.set(id, detalle))
+          stats: p.stats.map((s) => ({ clave: s.stat.name, valor: s.base_stat })),
+          ataques: p.moves.map((m) => m.move.name),
+          habilidades: p.abilities.map((h) => ({ clave: h.ability.name, oculta: h.is_hidden })),
+        };
+      }),
     );
   }
 
-  // Convierte la lista de especies de la API en PokemonItem ordenados por número
-  private aItems(especies: any[]): PokemonItem[] {
-    return especies
-      .map((especie: any) => {
-        const id = Number(especie.url.split('/').filter(Boolean).pop());
-        return {
-          id,
-          name: especie.name,
-          imagen: `${environment.spritesUrl}/${id}.png`,
-        };
-      })
-      .sort((a, b) => a.id - b.id);
+  getEspecie(clave: string): Observable<RespuestaEspecie> {
+    return this.api.get(`pokemon-species/${encodeURIComponent(clave)}`);
+  }
+
+  getEvolucion(id: number): Observable<NodoEvolucion> {
+    return this.api.get<{ chain: NodoEvolucion }>(`evolution-chain/${id}`).pipe(map((r) => r.chain));
+  }
+
+  getNombre(recurso: 'ability' | 'item' | 'move', clave: string) {
+    return this.api.get<{ names: { name: string; language: ReferenciaApi }[] }>(
+      `${recurso}/${encodeURIComponent(clave)}`,
+    );
+  }
+
+  imagen(id: number): string {
+    return `${environment.spritesUrl}/other/official-artwork/${id}.png`;
+  }
+
+  private aItems(especies: ReferenciaApi[]): PokemonItem[] {
+    return especies.map((especie) => {
+      const id = idDeReferencia(especie);
+      return { id, name: especie.name, imagen: this.imagen(id) };
+    }).sort((a, b) => a.id - b.id);
   }
 }

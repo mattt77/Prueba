@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, from, mergeMap, toArray } from 'rxjs';
 import { map, shareReplay, tap } from 'rxjs/operators';
-import { environment } from '../../environments/environment';
+import { PokeApiService } from './poke-api.service';
+import { RespuestaTipo, idDeReferencia } from '../models/poke-api.model';
 
 export const TIPOS = [
   'normal', 'fire', 'water', 'electric', 'grass', 'ice',
@@ -20,50 +20,43 @@ export interface ResumenTipo {
   resistentes: number;
   inmunes: number;
 }
-interface RelacionesTipo {
-  doble: string[];
-  mitad: string[];
-  inmune: string[];
-}
-
 @Injectable({ providedIn: 'root' })
 export class TiposService {
-  private relaciones: Record<string, RelacionesTipo> = {};
+  private readonly relaciones = new Map<string, RespuestaTipo>();
   private carga$?: Observable<void>;
 
-  constructor(private http: HttpClient) {}
+  constructor(private api: PokeApiService) {}
 
   cargar(): Observable<void> {
-    if (!this.carga$) {
-      this.carga$ = forkJoin(
-        TIPOS.map((t) => this.http.get<any>(`${environment.pokeApiUrl}/type/${t}`))
-      ).pipe(
-        tap({
-          next: (resultados) => {
-            resultados.forEach((r) => {
-              this.relaciones[r.name] = {
-                doble: r.damage_relations.double_damage_from.map((x: any) => x.name),
-                mitad: r.damage_relations.half_damage_from.map((x: any) => x.name),
-                inmune: r.damage_relations.no_damage_from.map((x: any) => x.name),
-              };
-            });
-          },
-          error: () => (this.carga$ = undefined),
-        }),
-        map(() => undefined),
-        shareReplay(1)
-      );
-    }
-    return this.carga$;
+    return this.carga$ ??= from(TIPOS).pipe(
+      mergeMap((tipo) => this.api.get<RespuestaTipo>(`type/${tipo}`).pipe(
+        tap((respuesta) => this.relaciones.set(tipo, respuesta)),
+      ), 4),
+      toArray(),
+      map(() => undefined),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+  }
+
+  miembros(tipo: string): Observable<Set<number>> {
+    return this.api.get<RespuestaTipo>(`type/${tipo}`).pipe(
+      map((r) => new Set(r.pokemon.map((p) => idDeReferencia(p.pokemon)))),
+    );
+  }
+
+  ofensivas(tipo: string): Efectividad[] {
+    return TIPOS.map((defensor) => ({
+      tipo: defensor, multiplicador: this.multiplicador(tipo, [defensor]),
+    }));
   }
 
   multiplicador(atacante: string, defensores: string[]): number {
     return defensores.reduce((total, defensor) => {
-      const rel = this.relaciones[defensor];
+      const rel = this.relaciones.get(defensor)?.damage_relations;
       if (!rel) return total;
-      if (rel.inmune.includes(atacante)) return 0;
-      if (rel.doble.includes(atacante)) return total * 2;
-      if (rel.mitad.includes(atacante)) return total * 0.5;
+      if (rel.no_damage_from.some((t) => t.name === atacante)) return 0;
+      if (rel.double_damage_from.some((t) => t.name === atacante)) return total * 2;
+      if (rel.half_damage_from.some((t) => t.name === atacante)) return total * 0.5;
       return total;
     }, 1);
   }
