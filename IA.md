@@ -91,3 +91,15 @@ Resumidos por fase; no son textuales.
 ## Declaración
 
 Usé la IA como herramienta de apoyo y lo declaro completo, como pide la consigna. La idea, el diseño y las decisiones del proyecto son míos. Revisé, integré y probé cada paso antes de subirlo, y entiendo cómo funciona el proyecto y por qué está armado así.
+
+
+## Evolución a Pokédex Ultimate
+
+Se utilizó OpenAI Codex para auditar el repositorio base de Mateo Sebastián Rojas Cáceres y la referencia de Victor Carlos Benitez Rivarola. Codex implementó los cambios y ejecutó las verificaciones de esta rama. Se conserva arriba la declaración de IA del proyecto original.
+
+- **Prompt principal** registrado en [Pokédex Ultimate — solicitud del proyecto](docs/prompt-pokedex-ultimate.md).
+- **Contexto previo**. La solicitud de preparar el entorno en la nube se realizó antes de recibir los repositorios de esta evolución. El desarrollo usó el repositorio principal indicado en el prompt.
+- **Cambios asistidos**. DTO de PokéAPI, caché HTTP, componente de tipos standalone, ficha, filtros, editor y estadísticas competitivas, texto Showdown, migración a Preferences, gestión de fichas, trivia, traducciones, tema, pruebas y documentación.
+- **Correcciones durante las pruebas**. Se corrigieron la propagación del idioma con signals, la propiedad compartida entre el equipo recién creado y el estado guardado, la transición entre el modal de importación y la confirmación, y los proveedores y APIs de scroll que le faltaban al entorno de pruebas de la Pokédex.
+- **Referencia**. Se estudió el diseño de [Vbenitez1/Pokedex](https://github.com/Vbenitez1/Pokedex) para integrar tipos, standalone, Preferences y Playwright. La auditoría documenta las decisiones y los commits base.
+- **Evidencias**. Los resultados ejecutados, las condiciones de la compilación y los límites se detallan en [el registro de cambios](docs/cambios.md). Las capturas fueron tomadas durante la ejecución de Playwright con respuestas de prueba derivadas de PokéAPI.

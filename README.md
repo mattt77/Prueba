@@ -1,129 +1,93 @@
-# Pokédex — Proyecto final de Programación VI
+# Pokédex Ultimate
 
-Aplicación móvil desarrollada con **Ionic + Angular** que consume la API pública **PokéAPI**. Permite explorar la Pokédex por generaciones, armar equipos al estilo de Pokémon Showdown y jugar una trivia con ruleta para ganar fichas shiny. La app está disponible en **español e inglés**.
+Proyecto final de Programación VI de **Mateo Sebastián Rojas Cáceres**. Aplicación bilingüe para explorar Pokémon, preparar equipos y jugar rondas de trivia con fichas shiny. Funciona en el navegador y se empaqueta para Android con Capacitor.
 
-## Autor
+- **Pokédex** con generaciones, búsqueda por nombre y número, filtros combinados por generación y tipo, orden y scroll infinito. Las fichas reúnen arte normal y shiny, habilidades, estadísticas, descripción, evolución, formas y movimientos. El segmento **Tipos** permite consultar los 18 tipos y comparar una combinación defensiva.
+- **Equipos** múltiples de hasta seis miembros, con duplicación, reordenamiento y análisis de cobertura. El editor admite apodo, forma, nivel, género, habilidad, objeto, naturaleza, movimientos, EV, IV, shiny y tipo tera. Permite importar y exportar texto Showdown.
+- **Trivia** con tres dificultades y rondas de diez preguntas. La ruleta incluye siluetas, tipos, generaciones, evoluciones, habilidades, efectividades, estadísticas y pistas según la dificultad. Una ronda perfecta entrega una ficha en Fácil o Normal y dos en Difícil. El historial registra récord y porcentaje de aciertos.
+- **Preferencias** de idioma y tema claro, oscuro o del sistema. Capacitor Preferences guarda equipos, configuraciones e historial y permite recuperar los datos de la versión que usaba localStorage.
 
-- Mateo Sebastián Rojas Cáceres
+## Instalación y ejecución
 
-## Funcionalidades
-
-### Pokédex
-- Todos los Pokémon por número de Pokédex, separados por generación (I a IX).
-- Buscador por nombre o número y carga progresiva con scroll infinito.
-- Detalle de cada Pokémon: imagen oficial, tipos, altura, peso, stats base, debilidades, resistencias e inmunidades (calculadas para combinaciones de dos tipos).
-
-### Equipo
-- Varios equipos guardados en el dispositivo, de hasta 6 Pokémon cada uno.
-- Editor de cada Pokémon: nivel (1-100), naturaleza, 4 ataques (solo los que puede aprender), EVs (máximo 252 por stat y 510 en total) e IVs (0-31).
-- Resumen de debilidades del equipo por tipo.
-- Exportación en formato **Pokémon Showdown** con botón de copiar (siempre en inglés para que Showdown la pueda importar) y versión traducida al español.
-
-### Trivia
-- Rondas de 10 preguntas en tres dificultades.
-- Antes de cada pregunta se gira una ruleta que elige la categoría: *¿Quién es ese Pokémon?* (silueta), *Tipos* o *Generación*.
-- Las preguntas se generan con datos de PokéAPI.
-- Si se responden las 10 bien se ganan **fichas shiny**, que permiten activar la versión shiny de un Pokémon en los equipos.
-
-### Idiomas
-- Al abrir la app por primera vez se elige el idioma (español o inglés); se puede cambiar desde la Pokédex.
-
-## Fuente de datos
-
-- **PokéAPI** — https://pokeapi.co (formato JSON)
-  - `/generation/{n}`: Pokémon de cada generación
-  - `/pokemon-species?limit=2000`: lista completa de Pokémon
-  - `/pokemon/{id}`: detalle, stats y ataques que puede aprender
-  - `/type/{tipo}`: tabla de efectividad entre tipos
-- **Sprites de PokéAPI** — https://github.com/PokeAPI/sprites (imágenes normales y shiny)
-- **Archivos locales** `src/assets/data/nombres-es.json` y `nombres-en.json`: nombres de tipos, naturalezas y ataques en español e inglés, generados desde PokéAPI con el script `scripts/generar-nombres.mjs`.
-
-Las URLs están definidas en `src/environments/`.
-
-## Tecnologías
-
-- Ionic 9 (`provideIonicAngular`, componentes importados individualmente)
-- Angular 22 con NgModules y la sintaxis de control de flujo `@if` / `@for` / `@switch`
-- TypeScript y RxJS
-- Capacitor 8 (plataforma Android)
-- `localStorage` para guardar equipos, idioma y fichas shiny
-
-## Cómo ejecutarlo
-
-Requisitos: **Node.js 22 o superior** e **Ionic CLI** (`npm install -g @ionic/cli`).
-
-### En el navegador
+Usa Node.js **24.22.3**, la versión verificada, y npm **11.19.1**. El lockfile fija Angular **22.2.6**, Angular CLI **22.2.7**, Ionic Angular **9.0.12**, Ionic CLI **7.2.1**, TypeScript **6.0.3**, RxJS **7.8.2**, Capacitor **8.6.2** (Android **8.6.3**) y Preferences **8.0.1**.
 
 ```bash
-git clone https://github.com/mattt77/Tp_Programaci-nVI.git
-cd Tp_Programaci-nVI
-npm install
-ionic serve
+npm ci
+npx ionic serve
 ```
 
-La app se abre en `http://localhost:8100`. Para verla como en un celular, usá la vista de dispositivo de las herramientas de desarrollador del navegador (F12 → Ctrl + Shift + M).
+Ionic sirve el proyecto en el puerto 8100. El navegador debe poder acceder a `pokeapi.co` y `raw.githubusercontent.com` para cargar los datos y las imágenes. Si el directorio personal del entorno es de solo lectura, configura `IONIC_CONFIG_DIRECTORY` con un directorio escribible.
 
-### En Android
+### Producción y APK
 
-Requisito adicional: **Android Studio**.
+Instala un JDK 21 y Android SDK Platform 36 en Android Studio, y configura `ANDROID_HOME` o el SDK de Android Studio.
 
 ```bash
 npm run build
 npx cap sync android
-npx cap open android
+cd android
+bash ./gradlew assembleDebug
 ```
 
-En Android Studio, elegí un emulador o un celular conectado y tocá **Run ▶**.
+En Windows usa `gradlew.bat assembleDebug`. El APK de depuración aparece en `android/app/build/outputs/apk/debug/app-debug.apk`. Para abrir el proyecto en Android Studio, ejecuta `npx cap open android` desde la raíz, después de compilar y sincronizar. Conserva el identificador `com.mateo.pokedex` para que Android pueda asociar los datos a la misma aplicación cuando se actualiza con una firma compatible.
 
-> La ruta de la carpeta del proyecto no debe tener tildes ni caracteres especiales, porque Android Gradle no los admite en Windows.
-
-También podés instalar directamente el APK de debug desde la sección **Releases** del repositorio.
-
-### Compilar para producción
+### Pruebas
 
 ```bash
-npm run build
+npm run lint
+npm test -- --watch=false
+npx playwright install chromium
+npm run test:e2e
 ```
 
-### Regenerar los nombres traducidos (opcional)
+Playwright inicia Ionic CLI y usa respuestas pequeñas obtenidas de PokéAPI para hacer las pruebas reproducibles. Si ya tienes Chromium compatible instalado, puedes configurar `CHROMIUM_PATH` con la ruta del ejecutable. Los tests cubren navegación, filtros, ficha, tipos, idioma, tema, recuperación de errores, equipos y una ronda completa con fichas. Vitest verifica además los seis multiplicadores, límites competitivos, migración, recuperación y contabilidad de fichas.
 
-```bash
-node scripts/generar-nombres.mjs
-```
+## Datos y arquitectura
 
-## Estructura del proyecto
+| Fuente de datos | Endpoints y archivos |
+| --- | --- |
+| PokéAPI v2 | `/generation`, `/generation/{id}`, `/pokemon-species?limit=…&offset=…`, `/pokemon-species/{nombre}`, `/pokemon/{id-o-nombre}`, `/pokemon?limit=…` |
+| PokéAPI v2 | `/type/{tipo}`, `/evolution-chain/{id}`, `/ability/{id-o-nombre}`, `/item/{id-o-nombre}`, `/move/{id-o-nombre}` |
+| PokéAPI Sprites | Arte oficial normal y shiny. El catálogo tiene una imagen de reemplazo local |
+| Diccionarios locales | `src/assets/data/nombres-{es,en}.json`, regenerables con `node scripts/generar-nombres.mjs` |
+| Capacitor Preferences | Estado personal versionado, con migración desde las antiguas claves de localStorage |
 
-```
+Las URLs de las fuentes están en `src/environments/`. `PokeApiService` centraliza HTTP, con respuestas compartidas en una caché en memoria acotada y un reintento para errores transitorios. `PokemonService` convierte respuestas externas a los modelos internos. `TiposService` comparte el cálculo de multiplicadores entre los tres módulos. La ficha carga los datos secundarios por separado, pide la cadena de evolución al abrir su sección y difiere la presentación de los movimientos que ya vienen en la respuesta del Pokémon.
+
+```text
 src/app/
-├── components/      # Modales: detalle, selector de Pokémon, editor de Pokémon, exportar
-├── i18n/            # Textos de la interfaz en español e inglés
-├── models/          # Interfaces y constantes (Pokémon, equipo, trivia)
-├── pipes/           # Pipe "t" para traducir textos
-├── services/        # Servicios: PokéAPI, nombres, tipos, equipos, idioma, Showdown, trivia, fichas
-├── tabs/            # Barra de pestañas
-├── tab1/            # Pokédex
-├── tab2/            # Equipos y editor de equipo
-└── tab3/            # Trivia
+  tabs/                   Barra principal y rutas con carga diferida
+  tab1/                   Catálogo y entrada al explorador de tipos
+  tab2/                   Equipos y editor de equipo
+  tab3/                   Trivia y progreso por dificultad
+  components/             Explorador standalone y modales
+  models/                 Respuestas de PokéAPI y modelos de dominio
+  services/               API, almacenamiento, nombres, tipos, equipos y trivia
+  utils/                  Cálculos competitivos, formato Showdown y estilos de tipos
+  i18n/                   Textos de UI en español e inglés
+src/theme/                Variables del tema
+e2e/                      Flujos Playwright y respuestas de prueba
+android/                  Proyecto nativo Capacitor
 ```
 
-## Capturas de pantalla
+La app conserva los NgModules de las páginas existentes y usa un componente standalone para el explorador de tipos. Usa `@if`, `@for` y `@switch` en Angular 22, equivalentes funcionales de `*ngIf`, `*ngFor` y `[ngSwitch]`.
 
-| Idioma | Pokédex | Detalle |
-|:---:|:---:|:---:|
-| <img src="docs/capturas/01-idioma.png" width="220"> | <img src="docs/capturas/02-pokedex.png" width="220"> | <img src="docs/capturas/03-detalle.png" width="220"> |
+## Capturas
 
-| Equipos | Editor de equipo | Editor de Pokémon |
-|:---:|:---:|:---:|
-| <img src="docs/capturas/04-equipos.png" width="220"> | <img src="docs/capturas/05-editor-equipo.png" width="220"> | <img src="docs/capturas/06-editor-pokemon.png" width="220"> |
+Capturadas en Chromium desde la aplicación ejecutada con Ionic CLI y respuestas reproducibles de PokéAPI.
 
-| Debilidades | Exportar a Showdown | Trivia |
-|:---:|:---:|:---:|
-| <img src="docs/capturas/07-debilidades.png" width="220"> | <img src="docs/capturas/08-exportar.png" width="220"> | <img src="docs/capturas/09-trivia-inicio.png" width="220"> |
+| Catálogo | Ficha | Tipos |
+| --- | --- | --- |
+| ![Catálogo](docs/capturas-ultimate/pokedex.png) | ![Ficha](docs/capturas-ultimate/detalle.png) | ![Tipos](docs/capturas-ultimate/tipos.png) |
 
-| Ruleta | Pregunta | Resultado |
-|:---:|:---:|:---:|
-| <img src="docs/capturas/10-ruleta.png" width="220"> | <img src="docs/capturas/11-pregunta.png" width="220"> | <img src="docs/capturas/12-resultado.png" width="220"> |
+| Equipo | Ronda de trivia | Móvil, modo oscuro |
+| --- | --- | --- |
+| ![Equipo](docs/capturas-ultimate/equipo.png) | ![Resultado de trivia](docs/capturas-ultimate/trivia.png) | <img src="docs/capturas-ultimate/movil.png" alt="Catálogo móvil en modo oscuro" width="210"> |
 
-## Uso de inteligencia artificial
+## Alcance competitivo y créditos
 
-El uso de IA en este proyecto está documentado en [IA.md](IA.md).
+El análisis de roles estima la orientación de los miembros a partir de sus estadísticas. La cobertura calcula efectividades por tipo y excluye movimientos de estado. Es una ayuda para comparar equipos. La sintaxis Showdown y las comprobaciones de datos de PokéAPI son independientes de la legalidad en una generación, formato o reglamento concreto. Algunas formas requieren alias específicos y los atributos históricos como `Happiness`, `Dynamax Level` y `Gigantamax` quedan fuera de la importación actual.
+
+La aplicación evoluciona el [proyecto original de Mateo Sebastián Rojas Cáceres](https://github.com/mattt77/Tp_Programaci-nVI). El [proyecto Pokédex de Victor Carlos Benitez Rivarola](https://github.com/Vbenitez1/Pokedex) sirvió de referencia para tipos, standalone, Preferences y Playwright. Las implementaciones son propias. Los datos provienen de [PokéAPI](https://pokeapi.co/) y las ilustraciones del [repositorio Sprites](https://github.com/PokeAPI/sprites). Pokémon pertenece a sus respectivos titulares. Este proyecto es académico.
+
+Consulta la [matriz de auditoría](docs/auditoria.md), el [registro de cambios](docs/cambios.md) y la [declaración de uso de IA](IA.md).
