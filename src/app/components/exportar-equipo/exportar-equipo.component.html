@@ -21,7 +21,19 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  @if (equipo.miembros.length === 0) {
+  <ion-button fill="outline" (click)="importando = !importando">
+    {{ (importando ? 'exportar.titulo' : 'importar.titulo') | t }}
+  </ion-button>
+  <p class="ayuda">{{ 'importar.legalidad' | t }}</p>
+  @if (importando) {
+    <ion-textarea [label]="'importar.titulo' | t" [rows]="10" [value]="entrada" [maxlength]="12000"
+      (ionInput)="entrada = $event.detail.value ?? ''"></ion-textarea>
+    @if (error) { <p role="alert">{{ error | t }}</p> }
+    <ion-button [disabled]="validando || !entrada.trim()" (click)="importar()">
+      {{ 'importar.titulo' | t }}
+    </ion-button>
+    @if (validando) { <ion-spinner></ion-spinner> }
+  } @else if (equipo.miembros.length === 0) {
     <p class="ayuda">{{ 'exportar.vacio' | t }}</p>
   } @else {
     <p class="ayuda">
@@ -40,7 +52,7 @@
   <ion-toolbar>
     <ion-button
       expand="block"
-      [disabled]="equipo.miembros.length === 0"
+      [disabled]="importando || equipo.miembros.length === 0"
       (click)="copiar()"
     >
       <ion-icon slot="start" name="copy-outline"></ion-icon>

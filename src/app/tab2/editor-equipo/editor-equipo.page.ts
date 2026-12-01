@@ -116,11 +116,37 @@ export class EditorEquipoPage implements OnInit {
 
   async exportar() {
     if (!this.equipo) return;
+    const id = this.equipo.id;
     const modal = await this.modalCtrl.create({
       component: ExportarEquipoComponent,
       componentProps: { equipo: this.equipo },
     });
     await modal.present();
+    const { data, role } = await modal.onWillDismiss<MiembroEquipo[]>();
+    if (role !== 'importar' || !data) return;
+
+    const alerta = await this.alertCtrl.create({
+      header: this.idioma.t('importar.sobrescribir'),
+      buttons: [
+        { text: this.idioma.t('comun.cancelar'), role: 'cancel' },
+        { text: this.idioma.t('comun.guardar'), role: 'confirm' },
+      ],
+    });
+    await alerta.present();
+    if ((await alerta.onDidDismiss()).role !== 'confirm') return;
+    const actual = this.equipoService.obtener(id);
+    if (!actual) return;
+    const diferencia = data.filter((m) => m.shiny).length - actual.miembros.filter((m) => m.shiny).length;
+    if (diferencia > this.fichasService.cantidad()) {
+      await this.mostrarToast('importar.fichas');
+      return;
+    }
+    actual.miembros = data;
+    if (data.some((m) => m.tera)) actual.formato = 'tera';
+    this.equipoService.guardar(actual);
+    this.fichasService.sumar(-diferencia);
+    this.equipo = actual;
+    this.refrescar();
   }
 
   async renombrar() {

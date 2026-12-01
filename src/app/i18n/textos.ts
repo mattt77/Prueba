@@ -1,6 +1,13 @@
 export type Idioma = 'es' | 'en';
 
 const es = {
+  'importar.titulo': "Importar Showdown",
+  'importar.formato': "El formato contiene una línea inválida o no admitida.",
+  'importar.cupo': "Pega entre uno y seis Pokémon.",
+  'importar.datos': "Comprueba especies, habilidades, movimientos y valores competitivos.",
+  'importar.fichas': "No hay suficientes fichas para los Pokémon shiny.",
+  'importar.sobrescribir': "¿Reemplazar los integrantes del equipo?",
+  'importar.legalidad': "El texto usa el formato Showdown. La legalidad depende de la modalidad competitiva.",
   'miembro.apodo': "Apodo",
   'miembro.genero': "Género",
   'miembro.macho': "Macho",
@@ -163,6 +170,13 @@ const es = {
 export type ClaveTexto = keyof typeof es;
 
 const en: Record<ClaveTexto, string> = {
+  'importar.titulo': "Import Showdown",
+  'importar.formato': "The text contains an invalid or unsupported line.",
+  'importar.cupo': "Paste between one and six Pokémon.",
+  'importar.datos': "Check species, abilities, moves and competitive values.",
+  'importar.fichas': "There are not enough tokens for the shiny Pokémon.",
+  'importar.sobrescribir': "Replace this team’s members?",
+  'importar.legalidad': "This text uses Showdown format. Legality depends on the competitive format.",
   'miembro.apodo': "Nickname",
   'miembro.genero': "Gender",
   'miembro.macho': "Male",

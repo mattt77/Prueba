@@ -16,6 +16,10 @@ export class ExportarEquipoComponent implements OnInit {
   @Input() equipo!: Equipo;
 
   modo: 'showdown' | 'traducido' = 'showdown';
+  importando = false;
+  validando = false;
+  entrada = '';
+  error = '';
   texto = '';
 
   constructor(
@@ -53,6 +57,21 @@ export class ExportarEquipoComponent implements OnInit {
       position: 'top',
     });
     await toast.present();
+  }
+
+  async importar() {
+    if (this.validando) return;
+    this.validando = true;
+    this.error = '';
+    try {
+      const miembros = await this.showdown.importar(this.entrada);
+      await this.modalCtrl.dismiss(miembros, 'importar');
+    } catch (error) {
+      this.error = error instanceof Error && error.message.startsWith('importar.') ?
+        error.message : 'importar.datos';
+    } finally {
+      this.validando = false;
+    }
   }
 
   cerrar() {
