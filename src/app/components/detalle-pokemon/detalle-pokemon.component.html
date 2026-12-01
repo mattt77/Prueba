@@ -122,12 +122,14 @@
           }
         </details>
       }
-      <details>
+      <details #movimientos (toggle)="movimientosAbiertos = movimientos.open">
         <summary>{{ 'detalle.movimientos' | t }} ({{ detalle.ataques.length }})</summary>
+        @if (movimientosAbiertos) {
         @for (ataque of detalle.ataques; track ataque) {
           <ion-chip>{{ nombres.ataque(ataque) }}</ion-chip>
         } @empty {
           <p>{{ 'comun.sinDatos' | t }}</p>
+        }
         }
       </details>
     </div>

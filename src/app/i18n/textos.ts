@@ -1,6 +1,7 @@
 export type Idioma = 'es' | 'en';
 
 const es = {
+  'trivia.preguntaResistencia': "¿Qué tipo inflige la mitad de daño contra el tipo {tipo}?",
   'pokedex.nombre': "Nombre",
   'tema.titulo': "Apariencia",
   'tema.claro': "Claro",
@@ -189,6 +190,7 @@ const es = {
 export type ClaveTexto = keyof typeof es;
 
 const en: Record<ClaveTexto, string> = {
+  'trivia.preguntaResistencia': "Which type deals half damage against the {tipo} type?",
   'pokedex.nombre': "Name",
   'tema.titulo': "Appearance",
   'tema.claro': "Light",

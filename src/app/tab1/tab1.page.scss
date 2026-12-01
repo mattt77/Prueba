@@ -42,4 +42,4 @@ ion-grid { max-width: 78rem; }
 }
 .tarjeta-tipos { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }
 
-.tema { max-width: 18rem; margin-inline: auto; }
+.filtros ion-select { flex: 1 1 6rem; width: auto; min-width: 6rem; max-width: 14rem; }

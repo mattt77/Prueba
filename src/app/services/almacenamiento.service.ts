@@ -142,6 +142,24 @@ export class AlmacenamientoService {
       }
     }
     const usarPendiente = pendiente && (pendiente.revision ?? 0) > (guardado?.revision ?? -1);
+    if (guardado && original) {
+      const datos = json(original);
+      if (objeto(datos) && ['equipos', 'partidas'].some((campo) => {
+        const dato = datos[campo];
+        const saneado = guardado[campo as 'equipos' | 'partidas'];
+        return !Array.isArray(dato) || dato.length !== saneado?.length;
+      })) {
+        try {
+          const copia = `${CLAVE}-recuperacion-r${guardado.revision}`;
+          if ((await Preferences.get({ key: copia })).value === null) {
+            await Preferences.set({ key: copia, value: original });
+          }
+        } catch {
+          this.error = true;
+          this.soloLectura = true;
+        }
+      }
+    }
     this.estado = { ...structuredClone(DEFAULT), ...(usarPendiente ? pendiente : guardado ?? this.legado()) };
     if (usarPendiente || !guardado) await this.persistir(JSON.stringify(this.estado));
   }

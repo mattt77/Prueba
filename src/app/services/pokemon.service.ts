@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PokemonDetalle, PokemonItem } from '../models/pokemon.model';
 import {
-  idDeReferencia, NodoEvolucion, ReferenciaApi, RespuestaEspecie, RespuestaPokemon,
+  idDeReferencia, ListaApi, NodoEvolucion, ReferenciaApi, RespuestaEspecie, RespuestaPokemon,
 } from '../models/poke-api.model';
 import { PokeApiService } from './poke-api.service';
 
@@ -21,8 +21,12 @@ export class PokemonService {
   }
 
   getTodos(): Observable<PokemonItem[]> {
-    return this.api.get<{ results: ReferenciaApi[] }>('pokemon-species?limit=2000')
-      .pipe(map((r) => this.aItems(r.results)));
+    const pagina = (offset: number) => this.api.get<ListaApi>(`pokemon-species?limit=1200&offset=${offset}`);
+    return pagina(0).pipe(
+      expand((r, i) => r.next ? pagina((i + 1) * 1200) : EMPTY),
+      reduce((especies, r) => especies.concat(r.results), [] as ReferenciaApi[]),
+      map((especies) => this.aItems(especies)),
+    );
   }
 
   getDetalle(id: number | string): Observable<PokemonDetalle> {

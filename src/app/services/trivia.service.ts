@@ -1,4 +1,4 @@
-import { idDeReferencia, NodoEvolucion } from '../models/poke-api.model';
+import { idDeReferencia, NodoEvolucion, NombreApi } from '../models/poke-api.model';
 import { PokemonItem } from '../models/pokemon.model';
 import { Injectable } from '@angular/core';
 import { Observable, catchError, forkJoin, of } from 'rxjs';
@@ -74,10 +74,10 @@ export class TriviaService {
         const opciones = this.mezclar(elegidos);
         return {
           categoria: 'silueta',
-          enunciado: this.idioma.t('trivia.preguntaSilueta'),
+          enunciado: () => this.idioma.t('trivia.preguntaSilueta'),
           imagen: this.artwork(correcto.id),
           silueta: true,
-          opciones: opciones.map((p) => this.nombres.formatear(p.name)),
+          opciones: () => opciones.map((p) => this.nombres.formatear(p.name)),
           correcta: opciones.indexOf(correcto),
         };
       })
@@ -99,12 +99,12 @@ export class TriviaService {
         const opciones = this.mezclar([correcto, ...otros]);
         return {
           categoria: 'tipos',
-          enunciado: this.idioma
+          enunciado: () => this.idioma
             .t('trivia.preguntaTipoPokemon')
             .replace('{nombre}', this.nombres.formatear(detalle.name)),
           imagen: detalle.imagen,
           silueta: false,
-          opciones: opciones.map((t) => this.nombres.tipo(t)),
+          opciones: () => opciones.map((t) => this.nombres.tipo(t)),
           correcta: opciones.indexOf(correcto),
         };
       })
@@ -112,19 +112,22 @@ export class TriviaService {
   }
 
   private preguntaEficacia(config: ConfigDificultad, categoria: Categoria = 'tipos'): Observable<Pregunta> {
-    const defensor = this.alAzar(TIPOS);
-    const fuertes = TIPOS.filter((t) => this.tiposService.multiplicador(t, [defensor]) > 1);
-    const resto = TIPOS.filter((t) => this.tiposService.multiplicador(t, [defensor]) <= 1);
+    const resistencia = categoria === 'efectividad' && Math.random() < 0.5;
+    const objetivo = resistencia ? 0.5 : 2;
+    const coincide = (tipo: string, defensor: string) => this.tiposService.multiplicador(tipo, [defensor]) === objetivo;
+    const defensor = this.alAzar(TIPOS.filter((d) => TIPOS.some((t) => coincide(t, d))));
+    const fuertes = TIPOS.filter((t) => coincide(t, defensor));
+    const resto = TIPOS.filter((t) => !coincide(t, defensor));
     const correcto = this.alAzar(fuertes);
     const opciones = this.mezclar([correcto, ...this.variosAlAzar(resto, config.opciones - 1)]);
 
     return of({
       categoria,
-      enunciado: this.idioma
-        .t('trivia.preguntaEficacia')
+      enunciado: () => this.idioma
+        .t(resistencia ? 'trivia.preguntaResistencia' : 'trivia.preguntaEficacia')
         .replace('{tipo}', this.nombres.tipo(defensor)),
       silueta: false,
-      opciones: opciones.map((t) => this.nombres.tipo(t)),
+      opciones: () => opciones.map((t) => this.nombres.tipo(t)),
       correcta: opciones.indexOf(correcto),
     });
   }
@@ -142,12 +145,12 @@ export class TriviaService {
         const opciones = this.mezclar([generacion, ...otras]);
         return {
           categoria: 'generacion',
-          enunciado: this.idioma
+          enunciado: () => this.idioma
             .t('trivia.preguntaGeneracion')
             .replace('{nombre}', this.nombres.formatear(pokemon.name)),
           imagen: this.artwork(pokemon.id),
           silueta: false,
-          opciones: opciones.map((g) => `${this.idioma.t('trivia.generacion')} ${ROMANOS[g - 1]}`),
+          opciones: () => opciones.map((g) => `${this.idioma.t('trivia.generacion')} ${ROMANOS[g - 1]}`),
           correcta: opciones.indexOf(generacion),
         };
       })
@@ -171,12 +174,22 @@ export class TriviaService {
         const correcta = this.alAzar(correctas);
         const claves = [correcta, ...this.variosAlAzar(incorrectas, config.opciones - 1)];
         return forkJoin(claves.map((clave) => this.pokemonService.getNombre('ability', clave).pipe(
-          map((r) => r.names.find((n) => n.language.name === this.idioma.idioma)?.name ??
-            r.names.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave)),
-          catchError(() => of(this.nombres.formatear(clave))),
-        ))).pipe(map((nombres) => this.opciones('habilidad',
-          this.idioma.t('trivia.preguntaHabilidad').replace('{nombre}', this.nombres.formatear(p.name)),
-          nombres[0], nombres.slice(1), p.imagen)));
+          map((r) => r.names),
+          catchError(() => of([] as NombreApi[])),
+        ))).pipe(switchMap((nombres) => {
+          const etiqueta = (clave: string, idioma: 'es' | 'en') => {
+            const nombresClave = nombres[claves.indexOf(clave)];
+            return nombresClave.find((n) => n.language.name === idioma)?.name ??
+              nombresClave.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave);
+          };
+          if (['es', 'en'].some((idioma) =>
+            new Set(claves.map((c) => etiqueta(c, idioma as 'es' | 'en'))).size !== claves.length)) {
+            return this.preguntaEstadistica(config);
+          }
+          return of(this.opciones('habilidad',
+            () => this.idioma.t('trivia.preguntaHabilidad').replace('{nombre}', this.nombres.formatear(p.name)),
+            correcta, claves.slice(1), p.imagen, (clave) => etiqueta(clave, this.idioma.idioma)));
+        }));
       }),
     );
   }
@@ -186,7 +199,7 @@ export class TriviaService {
       switchMap(([p]) => this.pokemonService.getDetalle(p.id)),
       map((p) => {
         const stat = this.alAzar(p.stats);
-        return this.opciones('stats', this.idioma.t('trivia.preguntaStats')
+        return this.opciones('stats', () => this.idioma.t('trivia.preguntaStats')
           .replace('{nombre}', this.nombres.formatear(p.name)).replace('{stat}', this.idioma.t('stat.' + stat.clave)),
         String(stat.valor), Array.from({ length: config.opciones - 1 }, (_, i) => String(stat.valor + (i + 1) * 10)), p.imagen);
       }),
@@ -207,7 +220,7 @@ export class TriviaService {
             const [anterior, siguiente] = this.alAzar(pares);
             const relacionadas = new Set(pares.flat());
             const distractores = this.variosAlAzar(pool.filter((p) => !relacionadas.has(p.name)), config.opciones - 1);
-            return of(this.opciones('evolucion', this.idioma.t('trivia.preguntaEvolucion')
+            return of(this.opciones('evolucion', () => this.idioma.t('trivia.preguntaEvolucion')
               .replace('{nombre}', this.nombres.formatear(siguiente)), this.nombres.formatear(anterior),
             distractores.map((p) => this.nombres.formatear(p.name))));
           }));
@@ -227,16 +240,17 @@ export class TriviaService {
       switchMap((lista) => forkJoin(lista.map((p) => this.pokemonService.getDetalle(p.id)))),
       switchMap(([p, ...otros]) => {
         if (otros.some((o) => o.altura === p.altura && o.peso === p.peso)) return this.preguntaEstadistica(config);
-        return of(this.opciones('pistas', this.idioma.t('trivia.preguntaPistas')
+        return of(this.opciones('pistas', () => this.idioma.t('trivia.preguntaPistas')
           .replace('{altura}', String(p.altura)).replace('{peso}', String(p.peso)),
         this.nombres.formatear(p.name), otros.map((o) => this.nombres.formatear(o.name))));
       }),
     );
   }
 
-  private opciones(categoria: Categoria, enunciado: string, correcta: string, otras: string[], imagen?: string): Pregunta {
+  private opciones(categoria: Categoria, enunciado: () => string, correcta: string,
+    otras: string[], imagen?: string, etiqueta = (clave: string) => clave): Pregunta {
     const opciones = this.mezclar([...new Set([correcta, ...otras])]);
-    return { categoria, enunciado, opciones, correcta: opciones.indexOf(correcta), silueta: false, imagen };
+    return { categoria, enunciado, opciones: () => opciones.map(etiqueta), correcta: opciones.indexOf(correcta), silueta: false, imagen };
   }
 
   // ---------- Ayudantes ----------

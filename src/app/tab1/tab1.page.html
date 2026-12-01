@@ -13,14 +13,6 @@
       <ion-segment-button value="tipos">{{ 'tipos.titulo' | t }}</ion-segment-button>
     </ion-segment>
   </ion-toolbar>
-  <ion-toolbar>
-    <ion-select class="tema" [label]="'tema.titulo' | t" [value]="tema.tema"
-      (ionChange)="tema.cambiar($event.detail.value)">
-      @for (opcion of ['sistema', 'claro', 'oscuro']; track opcion) {
-        <ion-select-option [value]="opcion">{{ ('tema.' + opcion) | t }}</ion-select-option>
-      }
-    </ion-select>
-  </ion-toolbar>
   @if (vista === 'pokedex') {
   <ion-toolbar>
     <ion-segment
@@ -38,6 +30,7 @@
   </ion-toolbar>
   <ion-toolbar>
     <ion-searchbar
+      [attr.aria-label]="'pokedex.buscar' | t"
       [placeholder]="'pokedex.buscar' | t"
       [debounce]="220"
       (ionInput)="buscar($event)"
@@ -51,16 +44,22 @@
   <app-explorador-tipos (verPokemon)="verTipo($event)" />
 } @else {
   <div class="filtros">
-    <ion-select [label]="'tipos.tipo' | t" [value]="tipo" (ionChange)="cambiarTipo($event.detail.value)">
+    <ion-select labelPlacement="stacked" [label]="'tipos.tipo' | t" [value]="tipo" (ionChange)="cambiarTipo($event.detail.value)">
       <ion-select-option value="">{{ 'pokedex.todos' | t }}</ion-select-option>
       @for (t of tipos; track t) {
         <ion-select-option [value]="t">{{ nombres.tipo(t) }}</ion-select-option>
       }
     </ion-select>
-    <ion-select [label]="'pokedex.orden' | t" [value]="ordenarNombre ? 'nombre' : 'id'"
+    <ion-select labelPlacement="stacked" [label]="'pokedex.orden' | t" [value]="ordenarNombre ? 'nombre' : 'id'"
       (ionChange)="cambiarOrden($event.detail.value)">
       <ion-select-option value="id">{{ 'pokedex.numero' | t }}</ion-select-option>
       <ion-select-option value="nombre">{{ 'pokedex.nombre' | t }}</ion-select-option>
+    </ion-select>
+    <ion-select class="tema" labelPlacement="stacked" [label]="'tema.titulo' | t" [value]="tema.tema"
+      (ionChange)="tema.cambiar($event.detail.value)">
+      @for (opcion of ['sistema', 'claro', 'oscuro']; track opcion) {
+        <ion-select-option [value]="opcion">{{ ('tema.' + opcion) | t }}</ion-select-option>
+      }
     </ion-select>
   </div>
   @if (cargando) {

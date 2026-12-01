@@ -126,9 +126,9 @@
           </div>
         }
 
-        <h2 class="enunciado">{{ pregunta.enunciado }}</h2>
+        <h2 class="enunciado">{{ pregunta.enunciado() }}</h2>
 
-        @for (op of pregunta.opciones; track $index; let i = $index) {
+        @for (op of pregunta.opciones(); track $index; let i = $index) {
           <ion-button
             expand="block"
             [color]="colorOpcion(i)"

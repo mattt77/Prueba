@@ -1,3 +1,4 @@
+import { slugObjeto } from '../../utils/showdown';
 import { PokemonDetalle } from '../../models/pokemon.model';
 import { IdiomaService } from '../../services/idioma.service';
 import { TIPOS } from '../../services/tipos.service';
@@ -11,7 +12,7 @@ import {
   SelectCustomEvent,
   ToggleCustomEvent,
 } from '@ionic/angular';
-import { catchError, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
 import {
   CLAVES_STATS,
   ClaveStat,
@@ -86,7 +87,7 @@ export class EditorMiembroComponent implements OnInit {
       this.pokemonService.getDetalle(id).pipe(switchMap((detalle) =>
         this.pokemonService.getEspecie(detalle.especie).pipe(
           catchError(() => of(null)),
-          switchMap((especie) => of({ detalle, especie })),
+          map((especie) => ({ detalle, especie })),
         ))),
       this.nombres.cargar(),
     ]).subscribe({
@@ -189,7 +190,7 @@ export class EditorMiembroComponent implements OnInit {
   }
 
   cambiarObjeto(texto: string) {
-    this.miembro.objeto = texto.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || undefined;
+    this.miembro.objeto = slugObjeto(texto) || undefined;
     this.objetoError = false;
     this.objetoNombre = '';
   }

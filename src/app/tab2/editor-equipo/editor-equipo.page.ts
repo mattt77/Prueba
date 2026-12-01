@@ -120,7 +120,7 @@ export class EditorEquipoPage implements OnInit {
       componentProps: { equipo: this.equipo },
     });
     await modal.present();
-    const { data, role } = await modal.onWillDismiss<MiembroEquipo[]>();
+    const { data, role } = await modal.onDidDismiss<MiembroEquipo[]>();
     if (role !== 'importar' || !data) return;
 
     const alerta = await this.alertCtrl.create({

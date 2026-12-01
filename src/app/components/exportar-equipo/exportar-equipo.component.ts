@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { ModalController, SegmentCustomEvent, ToastController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { copyOutline } from 'ionicons/icons';
@@ -26,13 +26,17 @@ export class ExportarEquipoComponent implements OnInit {
     private modalCtrl: ModalController,
     private toastCtrl: ToastController,
     private showdown: ShowdownService,
-    public idioma: IdiomaService
+    public idioma: IdiomaService,
+    private cdr: ChangeDetectorRef
   ) {
     addIcons({ copyOutline });
   }
 
-  ngOnInit() {
+  async ngOnInit() {
     this.generar();
+    await this.showdown.prepararExportacion(this.equipo);
+    this.generar();
+    this.cdr.markForCheck();
   }
 
   cambiarModo(ev: SegmentCustomEvent) {
@@ -71,6 +75,7 @@ export class ExportarEquipoComponent implements OnInit {
         error.message : 'importar.datos';
     } finally {
       this.validando = false;
+      this.cdr.markForCheck();
     }
   }
 

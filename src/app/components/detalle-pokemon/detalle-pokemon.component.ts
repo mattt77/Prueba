@@ -30,6 +30,7 @@ export class DetallePokemonComponent implements OnInit {
   secundarioError = false;
   secundarioCargando = false;
   mostrandoShiny = false;
+  movimientosAbiertos = false;
   evolucionCargando = false;
   evolucionError = false;
   etiquetas: Record<string, { name: string; language: { name: string } }[]> = {};
@@ -59,6 +60,7 @@ export class DetallePokemonComponent implements OnInit {
     this.evolucion = undefined;
     this.evolucionError = false;
     this.mostrandoShiny = false;
+    this.movimientosAbiertos = false;
     try {
       this.detalle = await firstValueFrom(this.pokemonService.getDetalle(id));
       void this.cargarSecundarios();

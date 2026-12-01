@@ -24,6 +24,11 @@ export function claveShowdown(nombre: string): string {
   return nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+export function slugObjeto(nombre: string): string {
+  return nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/['’]/g, '')
+    .trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
 function leerStats(texto: string, valorInicial: number): Stats {
   const stats = Object.fromEntries(CLAVES_STATS.map((c) => [c, valorInicial])) as Stats;
   const vistos = new Set<ClaveStat>();

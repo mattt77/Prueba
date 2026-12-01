@@ -1,17 +1,18 @@
 import { AlmacenamientoService } from './almacenamiento.service';
-import { ApplicationRef, Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { AlertButton, AlertController } from '@ionic/angular';
 import { ClaveTexto, Idioma, TEXTOS } from '../i18n/textos';
 
 @Injectable({ providedIn: 'root' })
 export class IdiomaService {
   private elegido = false;
-  idioma: Idioma = 'es';
+  private readonly seleccionado = signal<Idioma>('es');
+  get idioma(): Idioma { return this.seleccionado(); }
 
-  constructor(private alertCtrl: AlertController, private appRef: ApplicationRef, private almacenamiento: AlmacenamientoService) {
+  constructor(private alertCtrl: AlertController, private almacenamiento: AlmacenamientoService) {
     const guardado = this.almacenamiento.consultar().idioma;
     if (guardado === 'es' || guardado === 'en') {
-      this.idioma = guardado;
+      this.seleccionado.set(guardado);
       this.elegido = true;
     }
     document.documentElement.lang = this.idioma;
@@ -43,11 +44,10 @@ export class IdiomaService {
   }
 
   cambiar(idioma: Idioma) {
-    this.idioma = idioma;
+    this.seleccionado.set(idioma);
     this.elegido = true;
     document.documentElement.lang = idioma;
     this.almacenamiento.actualizar((estado) => estado.idioma = idioma);
-    this.appRef.tick();
   }
 
   t(clave: string): string {

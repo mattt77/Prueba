@@ -27,9 +27,9 @@ export const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 export interface Pregunta {
   categoria: Categoria;
-  enunciado: string;
+  enunciado: () => string;
   imagen?: string;
   silueta: boolean;   // true = la imagen se muestra en negro hasta responder
-  opciones: string[];
+  opciones: () => string[];
   correcta: number;   // posición de la respuesta correcta en opciones
 }

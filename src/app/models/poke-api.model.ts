@@ -3,6 +3,16 @@ export interface ReferenciaApi {
   url: string;
 }
 
+export interface ListaApi {
+  results: ReferenciaApi[];
+  next: string | null;
+}
+
+export interface NombreApi {
+  name: string;
+  language: ReferenciaApi;
+}
+
 export interface RespuestaTipo {
   damage_relations: Record<
     `${'double' | 'half' | 'no'}_damage_${'from' | 'to'}`,

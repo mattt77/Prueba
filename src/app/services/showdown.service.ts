@@ -3,12 +3,12 @@ import { CLAVES_STATS, ClaveStat, Equipo, MAX_IV, MiembroEquipo } from '../model
 import { NombresService } from './nombres.service';
 
 import { firstValueFrom } from 'rxjs';
-import { ABREV_EN, claveShowdown, especieShowdown, parsearShowdown } from '../utils/showdown';
+import { ABREV_EN, claveShowdown, especieShowdown, parsearShowdown, slugObjeto } from '../utils/showdown';
 import { validarValores } from '../utils/competitivo';
 import { EquipoService } from './equipo.service';
 import { PokemonService } from './pokemon.service';
 import { PokeApiService } from './poke-api.service';
-import { ReferenciaApi } from '../models/poke-api.model';
+import { NombreApi, ReferenciaApi } from '../models/poke-api.model';
 import { TIPOS } from './tipos.service';
 
 const ABREV_ES: Record<ClaveStat, string> = {
@@ -22,6 +22,31 @@ const ABREV_ES: Record<ClaveStat, string> = {
 
 @Injectable({ providedIn: 'root' })
 export class ShowdownService {
+  private readonly nombresOficiales = new Map<string, NombreApi[]>();
+
+  async prepararExportacion(equipo: Equipo) {
+    await Promise.allSettled([
+      firstValueFrom(this.nombres.cargar()),
+      ...equipo.miembros.flatMap((m) => [
+        ...(m.habilidad ? [this.cargarNombre('ability', m.habilidad)] : []),
+        ...(m.objeto ? [this.cargarNombre('item', m.objeto)] : []),
+      ]),
+    ]);
+  }
+
+  private async cargarNombre(recurso: 'item' | 'ability', clave: string) {
+    const llave = `${recurso}/${clave}`;
+    if (this.nombresOficiales.has(llave)) return;
+    const respuesta = await firstValueFrom(this.api.get<{ names: NombreApi[] }>(llave));
+    if (this.nombresOficiales.size >= 100) this.nombresOficiales.clear();
+    this.nombresOficiales.set(llave, respuesta.names);
+  }
+
+  private nombre(recurso: 'item' | 'ability', clave: string, traducido: boolean) {
+    const nombres = this.nombresOficiales.get(`${recurso}/${clave}`) ?? [];
+    return nombres.find((n) => n.language.name === (traducido ? 'es' : 'en'))?.name ??
+      nombres.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave);
+  }
   constructor(private nombres: NombresService, private pokemon: PokemonService,
     private equipos: EquipoService, private api: PokeApiService) {}
 
@@ -42,8 +67,9 @@ export class ShowdownService {
         claveShowdown(this.nombres.ataqueShowdown(m)) === claveShowdown(a)));
       const habilidad = set.habilidad ? detalle.habilidades.find((h) =>
         claveShowdown(h.clave) === claveShowdown(set.habilidad ?? ''))?.clave : undefined;
-      const objeto = set.objeto?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      if (objeto) await firstValueFrom(this.pokemon.getNombre('item', objeto));
+      const objeto = set.objeto ? slugObjeto(set.objeto) : undefined;
+      if (set.objeto && !objeto) throw new Error('importar.datos');
+      if (objeto) await this.cargarNombre('item', objeto);
       if (set.genero) {
         const especie = await firstValueFrom(this.pokemon.getEspecie(detalle.especie));
         if (especie.gender_rate < 0 || (set.genero === 'F' && especie.gender_rate === 0) ||
@@ -78,9 +104,9 @@ export class ShowdownService {
     const especie = especieShowdown(m.name);
     const nombre = m.apodo ? `${m.apodo.replace(/[\r\n()]/g, '').trim()} (${especie})` : especie;
     const genero = m.genero ? ` (${m.genero})` : '';
-    const objeto = m.objeto ? ` @ ${this.nombres.formatear(m.objeto)}` : '';
+    const objeto = m.objeto ? ` @ ${this.nombre('item', m.objeto, traducido)}` : '';
     const lineas = [`${nombre}${genero}${objeto}`];
-    if (m.habilidad) lineas.push(`${traducido ? 'Habilidad' : 'Ability'}: ${this.nombres.formatear(m.habilidad)}`);
+    if (m.habilidad) lineas.push(`${traducido ? 'Habilidad' : 'Ability'}: ${this.nombre('ability', m.habilidad, traducido)}`);
     if (tera && m.tera) lineas.push(`${traducido ? 'Tipo tera' : 'Tera Type'}: ${traducido ?
       this.nombres.buscar('tipos', m.tera, 'es') : this.nombres.formatear(m.tera)}`);
 

@@ -22,7 +22,7 @@ export class EquipoService {
       miembros: [],
       actualizado: Date.now(),
     };
-    this.guardarTodos([...this.listar(), equipo]);
+    this.guardar(equipo);
     return equipo;
   }
 
@@ -86,7 +86,4 @@ export class EquipoService {
     return CLAVES_STATS.reduce((acc, c) => ({ ...acc, [c]: valor }), {} as Stats);
   }
 
-  private guardarTodos(lista: Equipo[]) {
-    this.almacenamiento.actualizar((estado) => estado.equipos = lista);
-  }
 }

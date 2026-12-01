@@ -1,5 +1,5 @@
 import { TemaService } from '../services/tema.service';
-import { Subscription, catchError, forkJoin, from, map, mergeMap, of, toArray } from 'rxjs';
+import { Subscription, catchError, forkJoin, from, map, mergeMap, of } from 'rxjs';
 import { TIPOS, TiposService } from '../services/tipos.service';
 import { NombresService } from '../services/nombres.service';
 import { ESTILO_TIPO, quitarImagenRota } from '../utils/tipos';
@@ -124,7 +124,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   buscar(ev: SearchbarCustomEvent) {
-    this.texto = (ev.detail.value ?? '').toLowerCase().trim().replaceAll('-', ' ');
+    this.texto = this.normalizar(ev.detail.value ?? '');
     this.aplicarFiltro();
   }
 
@@ -169,17 +169,20 @@ export class Tab1Page implements OnInit, OnDestroy {
         map((d) => ({ id: p.id, tipos: d.tipos })),
         catchError(() => of({ id: p.id, tipos: [] })),
       ), 4),
-      toArray(),
-    ).subscribe((resultados) => {
-      for (const dato of resultados) this.tiposPorId[dato.id] = dato.tipos;
+    ).subscribe((dato) => {
+      this.tiposPorId[dato.id] = dato.tipos;
       this.cdr.markForCheck();
     });
+  }
+
+  private normalizar(texto: string): string {
+    return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().replaceAll('-', ' ');
   }
 
   private aplicarFiltro() {
     this.mostrados = 30;
     this.filtrados = this.pokemons.filter(
-      (p) => p.name.replaceAll('-', ' ').includes(this.texto) || String(p.id) === this.texto.replace(/^#?0*/, '')
+      (p) => this.normalizar(p.name).includes(this.texto) || String(p.id) === this.texto.replace(/^#?0*/, '')
     );
     if (this.ordenarNombre) this.filtrados.sort((a, b) => a.name.localeCompare(b.name));
     if (!this.cargando) this.cargarTiposVisibles();
