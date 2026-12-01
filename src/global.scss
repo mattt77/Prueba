@@ -35,3 +35,12 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import "@ionic/angular/css/palettes/dark.system.css";
+
+.type-tag {
+  display: inline-block;
+  padding: .3rem .5rem;
+  color: #fff;
+  border-radius: .65rem;
+  font-size: .8rem;
+  font-weight: 600;
+}

@@ -1,4 +1,9 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { Subscription, catchError, forkJoin, from, map, mergeMap, of, toArray } from 'rxjs';
+import { TIPOS, TiposService } from '../services/tipos.service';
+import { NombresService } from '../services/nombres.service';
+import { ESTILO_TIPO, quitarImagenRota } from '../utils/tipos';
+import { idDeReferencia } from '../models/poke-api.model';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import {
   InfiniteScrollCustomEvent,
   ModalController,
@@ -17,7 +22,7 @@ import { IdiomaService } from '../services/idioma.service';
   styleUrls: ['tab1.page.scss'],
   standalone: false,
 })
-export class Tab1Page implements OnInit {
+export class Tab1Page implements OnInit, OnDestroy {
   generaciones = [
     { id: 1, etiqueta: 'Gen I' },
     { id: 2, etiqueta: 'Gen II' },
@@ -30,6 +35,16 @@ export class Tab1Page implements OnInit {
     { id: 9, etiqueta: 'Gen IX' },
   ];
   generacionActual = 1;
+  vista = 'pokedex';
+  tipos = TIPOS;
+  estilo = ESTILO_TIPO;
+  quitarImagenRota = quitarImagenRota;
+  tipo = '';
+  ordenarNombre = false;
+  tiposPorId: Record<number, string[]> = {};
+  private carga?: Subscription;
+  private tarjetas?: Subscription;
+  private adicionales = new Subscription();
 
   pokemons: PokemonItem[] = [];
   filtrados: PokemonItem[] = [];
@@ -43,6 +58,8 @@ export class Tab1Page implements OnInit {
     private pokemonService: PokemonService,
     private modalCtrl: ModalController,
     public idioma: IdiomaService,
+    private tiposService: TiposService,
+    public nombres: NombresService,
     private cdr: ChangeDetectorRef
   ) {
     addIcons({ language });
@@ -50,6 +67,19 @@ export class Tab1Page implements OnInit {
 
   ngOnInit() {
     this.cargarGeneracion(this.generacionActual);
+    this.adicionales.add(this.nombres.cargar().subscribe({
+      next: () => this.cdr.markForCheck(), error: () => undefined,
+    }));
+    this.adicionales.add(this.pokemonService.getGeneraciones().subscribe({
+      next: (lista) => {
+        this.generaciones = lista.map((g) => {
+          const id = idDeReferencia(g);
+          return { id, etiqueta: this.generaciones.find((x) => x.id === id)?.etiqueta ?? `Gen ${id}` };
+        });
+        this.cdr.markForCheck();
+      },
+      error: () => undefined,
+    }));
   }
 
   get visibles(): PokemonItem[] {
@@ -65,12 +95,17 @@ export class Tab1Page implements OnInit {
     this.cargando = true;
     this.error = false;
 
-    this.pokemonService.getGeneracion(numero).subscribe({
-      next: (lista) => {
-        if (numero !== this.generacionActual) return;
-        this.pokemons = lista;
-        this.aplicarFiltro();
+    this.carga?.unsubscribe();
+    this.tarjetas?.unsubscribe();
+    this.tiposPorId = {};
+    this.carga = forkJoin({
+      lista: numero ? this.pokemonService.getGeneracion(numero) : this.pokemonService.getTodos(),
+      ids: this.tipo ? this.tiposService.miembros(this.tipo) : of(null),
+    }).subscribe({
+      next: ({ lista, ids }) => {
+        this.pokemons = ids ? lista.filter((p) => ids.has(p.id)) : lista;
         this.cargando = false;
+        this.aplicarFiltro();
         this.cdr.markForCheck();
       },
       error: () => {
@@ -93,7 +128,8 @@ export class Tab1Page implements OnInit {
 
   cargarMas(ev: InfiniteScrollCustomEvent) {
     this.mostrados += 30;
-    ev.target.complete();
+    this.cargarTiposVisibles();
+    void ev.target.complete();
   }
   async abrirDetalle(pokemon: PokemonItem) {
     const modal = await this.modalCtrl.create({
@@ -102,10 +138,48 @@ export class Tab1Page implements OnInit {
     });
     await modal.present();
   }
+  verTipo(tipo: string) {
+    this.vista = 'pokedex';
+    this.tipo = tipo;
+    this.cargarGeneracion(0);
+  }
+
+  cambiarTipo(tipo: string) {
+    this.tipo = tipo;
+    this.cargarGeneracion(this.generacionActual);
+  }
+
+  cambiarOrden(valor: string) {
+    this.ordenarNombre = valor === 'nombre';
+    this.aplicarFiltro();
+  }
+
+  ngOnDestroy() {
+    this.carga?.unsubscribe();
+    this.tarjetas?.unsubscribe();
+    this.adicionales.unsubscribe();
+  }
+
+  private cargarTiposVisibles() {
+    this.tarjetas?.unsubscribe();
+    this.tarjetas = from(this.visibles.filter((p) => !this.tiposPorId[p.id])).pipe(
+      mergeMap((p) => this.pokemonService.getDetalle(p.id).pipe(
+        map((d) => ({ id: p.id, tipos: d.tipos })),
+        catchError(() => of({ id: p.id, tipos: [] })),
+      ), 4),
+      toArray(),
+    ).subscribe((resultados) => {
+      for (const dato of resultados) this.tiposPorId[dato.id] = dato.tipos;
+      this.cdr.markForCheck();
+    });
+  }
+
   private aplicarFiltro() {
     this.mostrados = 30;
     this.filtrados = this.pokemons.filter(
-      (p) => p.name.includes(this.texto) || String(p.id) === this.texto
+      (p) => p.name.replaceAll('-', ' ').includes(this.texto) || String(p.id) === this.texto.replace(/^#?0*/, '')
     );
+    if (this.ordenarNombre) this.filtrados.sort((a, b) => a.name.localeCompare(b.name));
+    if (!this.cargando) this.cargarTiposVisibles();
   }
 }

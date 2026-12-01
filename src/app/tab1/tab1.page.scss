@@ -20,3 +20,24 @@
     font-weight: 600;
   }
 }
+ion-grid { max-width: 78rem; }
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  padding: .5rem 1rem;
+  max-width: 78rem;
+  margin: auto;
+}
+.tarjeta {
+  width: 100%;
+  min-height: 168px;
+  gap: .3rem;
+  padding: .65rem .3rem;
+  border-radius: 1rem;
+  color: var(--ion-text-color);
+  background: var(--ion-card-background, var(--ion-background-color));
+  box-shadow: 0 2px 14px #02061e1a;
+  img { width: 100px; height: 88px; object-fit: contain; }
+}
+.tarjeta-tipos { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }

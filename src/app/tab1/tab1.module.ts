@@ -1,3 +1,4 @@
+import { ExploradorTiposComponent } from '../components/explorador-tipos/explorador-tipos.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -16,6 +17,8 @@ import {
   IonProgressBar,
   IonRow,
   IonSearchbar,
+  IonSelect,
+  IonSelectOption,
   IonSegment,
   IonSegmentButton,
   IonSkeletonText,
@@ -50,6 +53,9 @@ import { TraducirPipe } from '../pipes/traducir.pipe';
     IonProgressBar,
     IonRow,
     IonSearchbar,
+    IonSelect,
+    IonSelectOption,
+    ExploradorTiposComponent,
     IonSegment,
     IonSegmentButton,
     IonSkeletonText,

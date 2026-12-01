@@ -1,6 +1,6 @@
 <ion-header>
   <ion-toolbar color="danger">
-    <ion-title>{{ pokemon.name | titlecase }}</ion-title>
+    <ion-title>{{ nombres.formatear(detalle?.name ?? pokemon.name) }}</ion-title>
     <ion-buttons slot="end">
       <ion-button (click)="cerrar()">{{ 'comun.cerrar' | t }}</ion-button>
     </ion-buttons>
@@ -29,8 +29,13 @@
   @if (detalle && !cargando && !error) {
     <div>
       <div class="cabecera">
-        <img [src]="detalle.imagen" [alt]="detalle.name" />
+        <img [src]="(mostrandoShiny ? detalle.shiny : detalle.imagen) ?? detalle.imagen" (error)="quitarImagenRota($event)" [alt]="detalle.name" />
         <ion-badge color="medium">#{{ detalle.id }}</ion-badge>
+        @if (detalle.shiny) {
+          <ion-button fill="clear" (click)="mostrandoShiny = !mostrandoShiny">
+            {{ (mostrandoShiny ? 'detalle.normal' : 'detalle.shiny') | t }}
+          </ion-button>
+        }
         <div>
           @for (t of detalle.tipos; track t) {
             <ion-chip>
@@ -44,6 +49,14 @@
         </p>
       </div>
 
+      <ion-button (click)="agregar()">{{ 'detalle.agregar' | t }}</ion-button>
+      @if (generacion) { <p>{{ 'trivia.generacion' | t }} {{ generacion }}</p> }
+      @if (descripcion) { <p>{{ descripcion }}</p> }
+      <h3>{{ 'detalle.habilidades' | t }}</h3>
+      @for (h of detalle.habilidades; track h.clave) {
+        <ion-chip>{{ nombreHabilidad(h.clave) }} @if (h.oculta) { · {{ 'detalle.oculta' | t }} }</ion-chip>
+      }
+
       <h3>{{ 'detalle.stats' | t }}</h3>
       @for (s of detalle.stats; track s.clave) {
         <div class="stat">
@@ -53,6 +66,13 @@
         </div>
       }
 
+      <p>{{ 'detalle.total' | t }} <strong>{{ total }}</strong></p>
+      @if (secundarioCargando) {
+        <ion-spinner></ion-spinner>
+      } @else if (secundarioError) {
+        <ion-button (click)="cargarSecundarios()">{{ 'comun.reintentar' | t }}</ion-button>
+      } @else {
+      <p>{{ 'detalle.tiposNota' | t }}</p>
       <h3>{{ 'detalle.debilidades' | t }}</h3>
       @for (d of debilidades; track d.tipo) {
         <ion-chip color="danger">
@@ -81,6 +101,45 @@
           </ion-chip>
         }
       }
+      }
+      @if (especie && especie.varieties.length > 1) {
+        <details>
+          <summary>{{ 'detalle.formas' | t }}</summary>
+          @for (forma of especie.varieties; track forma.pokemon.name) {
+            <ion-button fill="outline" (click)="cargar(forma.pokemon.name)">{{ nombres.formatear(forma.pokemon.name) }}</ion-button>
+          }
+        </details>
+      }
+      @if (especie?.evolution_chain) {
+        <details (toggle)="cargarEvolucion()">
+          <summary>{{ 'detalle.evolucion' | t }}</summary>
+          @if (evolucionCargando) { <ion-spinner></ion-spinner> }
+          @if (evolucionError) {
+            <ion-button (click)="cargarEvolucion()">{{ 'comun.reintentar' | t }}</ion-button>
+          }
+          @if (evolucion; as raiz) {
+            <ng-container *ngTemplateOutlet="rama; context: { $implicit: raiz }" />
+          }
+        </details>
+      }
+      <details>
+        <summary>{{ 'detalle.movimientos' | t }} ({{ detalle.ataques.length }})</summary>
+        @for (ataque of detalle.ataques; track ataque) {
+          <ion-chip>{{ nombres.ataque(ataque) }}</ion-chip>
+        } @empty {
+          <p>{{ 'comun.sinDatos' | t }}</p>
+        }
+      </details>
     </div>
   }
 </ion-content>
+<ng-template #rama let-nodo>
+  <ul>
+    <li>
+      <ion-button fill="clear" (click)="cargar(nodo.species.name)">{{ nombres.formatear(nodo.species.name) }}</ion-button>
+      @for (siguiente of nodo.evolves_to; track siguiente.species.name) {
+        <ng-container *ngTemplateOutlet="rama; context: { $implicit: siguiente }" />
+      }
+    </li>
+  </ul>
+</ng-template>
