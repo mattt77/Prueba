@@ -1,20 +1,14 @@
+import { AlmacenamientoService } from './almacenamiento.service';
 import { Injectable } from '@angular/core';
 import { PokemonDetalle } from '../models/pokemon.model';
-import { CLAVES_STATS, Equipo, MiembroEquipo, Stats } from '../models/equipo.model';
+import { CLAVES_STATS, Equipo, MAX_MIEMBROS, MiembroEquipo, Stats } from '../models/equipo.model';
 import { environment } from '../../environments/environment';
 @Injectable({ providedIn: 'root' })
 export class EquipoService {
-  private readonly clave = 'pokedex-equipos';
-
-  constructor() {}
+  constructor(private almacenamiento: AlmacenamientoService) {}
 
   listar(): Equipo[] {
-    try {
-      const texto = localStorage.getItem(this.clave);
-      return texto ? JSON.parse(texto) : [];
-    } catch {
-      return [];
-    }
+    return this.almacenamiento.consultar().equipos;
   }
 
   obtener(id: string): Equipo | undefined {
@@ -41,21 +35,30 @@ export class EquipoService {
     return copia;
   }
 
-  guardar(equipo: Equipo) {
-    if (equipo.miembros.length > 6) throw new RangeError('MAX_MIEMBROS');
+  guardar(equipo: Equipo): boolean {
+    if (equipo.miembros.length > MAX_MIEMBROS) return false;
+    const estado = this.almacenamiento.consultar();
+    const anterior = estado.equipos.find((e) => e.id === equipo.id);
+    const shinys = (dato?: Equipo) => dato?.miembros.filter((m) => m.shiny).length ?? 0;
+    const diferencia = shinys(equipo) - shinys(anterior);
+    if (diferencia > estado.fichas) return false;
     equipo.actualizado = Date.now();
-    const lista = this.listar();
-    const i = lista.findIndex((e) => e.id === equipo.id);
-    if (i >= 0) {
-      lista[i] = equipo;
-    } else {
-      lista.push(equipo);
-    }
-    this.guardarTodos(lista);
+    this.almacenamiento.actualizar((datos) => {
+      const indice = datos.equipos.findIndex((e) => e.id === equipo.id);
+      if (indice < 0) datos.equipos.push(structuredClone(equipo));
+      else datos.equipos[indice] = structuredClone(equipo);
+      datos.fichas -= diferencia;
+    });
+    return true;
   }
 
   eliminar(id: string) {
-    this.guardarTodos(this.listar().filter((e) => e.id !== id));
+    const equipo = this.obtener(id);
+    if (!equipo) return;
+    this.almacenamiento.actualizar((datos) => {
+      datos.equipos = datos.equipos.filter((e) => e.id !== id);
+      datos.fichas += equipo.miembros.filter((m) => m.shiny).length;
+    });
   }
 
   crearMiembro(detalle: PokemonDetalle): MiembroEquipo {
@@ -84,6 +87,6 @@ export class EquipoService {
   }
 
   private guardarTodos(lista: Equipo[]) {
-    localStorage.setItem(this.clave, JSON.stringify(lista));
+    this.almacenamiento.actualizar((estado) => estado.equipos = lista);
   }
 }

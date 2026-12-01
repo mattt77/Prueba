@@ -1,15 +1,15 @@
+import { AlmacenamientoService } from './almacenamiento.service';
 import { ApplicationRef, Injectable } from '@angular/core';
-import { AlertController } from '@ionic/angular';
+import { AlertButton, AlertController } from '@ionic/angular';
 import { ClaveTexto, Idioma, TEXTOS } from '../i18n/textos';
 
 @Injectable({ providedIn: 'root' })
 export class IdiomaService {
-  private readonly clave = 'pokedex-idioma';
   private elegido = false;
   idioma: Idioma = 'es';
 
-  constructor(private alertCtrl: AlertController, private appRef: ApplicationRef) {
-    const guardado = this.leer();
+  constructor(private alertCtrl: AlertController, private appRef: ApplicationRef, private almacenamiento: AlmacenamientoService) {
+    const guardado = this.almacenamiento.consultar().idioma;
     if (guardado === 'es' || guardado === 'en') {
       this.idioma = guardado;
       this.elegido = true;
@@ -17,7 +17,7 @@ export class IdiomaService {
     document.documentElement.lang = this.idioma;
   }
   async elegir(obligatorio: boolean) {
-    const botones: any[] = [
+    const botones: AlertButton[] = [
       {
         text: 'OK',
         handler: (valor: Idioma) => this.cambiar(valor ?? this.idioma),
@@ -46,9 +46,7 @@ export class IdiomaService {
     this.idioma = idioma;
     this.elegido = true;
     document.documentElement.lang = idioma;
-    try {
-      localStorage.setItem(this.clave, idioma);
-    } catch {}
+    this.almacenamiento.actualizar((estado) => estado.idioma = idioma);
     this.appRef.tick();
   }
 
@@ -56,11 +54,4 @@ export class IdiomaService {
     return TEXTOS[this.idioma][clave as ClaveTexto] ?? clave;
   }
 
-  private leer(): string | null {
-    try {
-      return localStorage.getItem(this.clave);
-    } catch {
-      return null;
-    }
-  }
 }

@@ -1,0 +1,178 @@
+import { Injectable } from '@angular/core';
+import { Preferences } from '@capacitor/preferences';
+import { Idioma } from '../i18n/textos';
+import { CLAVES_STATS, Equipo, MAX_MIEMBROS, MiembroEquipo } from '../models/equipo.model';
+import { DIFICULTADES, Dificultad, PREGUNTAS_POR_RONDA } from '../models/trivia.model';
+import { validarValores } from '../utils/competitivo';
+
+export interface Partida {
+  id: string;
+  dificultad: Dificultad;
+  aciertos: number;
+  fecha: number;
+}
+
+interface Estado {
+  version: 1;
+  revision: number;
+  equipos: Equipo[];
+  idioma: Idioma | null;
+  tema: 'claro' | 'oscuro' | 'sistema';
+  fichas: number;
+  partidas: Partida[];
+}
+
+const CLAVE = 'pokedex-ultimate-v1';
+const DIARIO = `${CLAVE}-pendiente`;
+const DEFAULT: Estado = {
+  version: 1, revision: 0, equipos: [], idioma: null, tema: 'sistema', fichas: 0, partidas: [],
+};
+
+function objeto(valor: unknown): valor is Record<string, unknown> {
+  return valor !== null && typeof valor === 'object' && !Array.isArray(valor);
+}
+
+function cantidad(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
+}
+
+function esMiembro(valor: unknown): valor is MiembroEquipo {
+  if (!objeto(valor) || !objeto(valor['evs']) || !objeto(valor['ivs'])) return false;
+  const m = valor;
+  return cantidad(m['pokemonId']) && m['pokemonId'] > 0 &&
+    ['name', 'imagen', 'naturaleza'].every((clave) => typeof m[clave] === 'string') &&
+    ['apodo', 'objeto', 'habilidad', 'tera'].every((clave) => m[clave] === undefined || typeof m[clave] === 'string') &&
+    (m['genero'] === undefined || m['genero'] === 'M' || m['genero'] === 'F') &&
+    typeof m['shiny'] === 'boolean' && Array.isArray(m['tipos']) && m['tipos'].every((t) => typeof t === 'string') &&
+    Array.isArray(m['ataques']) && m['ataques'].length <= 4 && m['ataques'].every((a) => typeof a === 'string') &&
+    CLAVES_STATS.every((c) => Object.hasOwn(m['evs'] as object, c) && Object.hasOwn(m['ivs'] as object, c)) &&
+    validarValores(valor as unknown as MiembroEquipo);
+}
+
+function esEquipo(valor: unknown): valor is Equipo {
+  return objeto(valor) && typeof valor['id'] === 'string' && typeof valor['nombre'] === 'string' &&
+    cantidad(valor['actualizado']) && Array.isArray(valor['miembros']) &&
+    valor['miembros'].length <= MAX_MIEMBROS && valor['miembros'].every(esMiembro);
+}
+
+function esPartida(valor: unknown): valor is Partida {
+  return objeto(valor) && typeof valor['id'] === 'string' && typeof valor['dificultad'] === 'string' &&
+    Object.hasOwn(DIFICULTADES, valor['dificultad']) && cantidad(valor['aciertos']) &&
+    valor['aciertos'] <= PREGUNTAS_POR_RONDA && cantidad(valor['fecha']);
+}
+
+function json(texto: string | null): unknown {
+  if (texto === null) return null;
+  try { return JSON.parse(texto); } catch { return null; }
+}
+
+function recuperar(valor: unknown): Partial<Estado> | null {
+  if (!objeto(valor) || valor['version'] !== 1) return null;
+  const equipos = valor['equipos'];
+  const idioma = valor['idioma'];
+  const tema = valor['tema'];
+  const fichas = valor['fichas'];
+  const partidas = valor['partidas'];
+  return {
+    revision: cantidad(valor['revision']) ? valor['revision'] : 0,
+    equipos: Array.isArray(equipos) ? equipos.filter(esEquipo) : [],
+    idioma: idioma === 'es' || idioma === 'en' ? idioma : null,
+    tema: tema === 'claro' || tema === 'oscuro' ? tema : 'sistema',
+    fichas: cantidad(fichas) ? fichas : 0,
+    partidas: Array.isArray(partidas) ? partidas.filter(esPartida) : [],
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class AlmacenamientoService {
+  private estado = structuredClone(DEFAULT);
+  private inicio?: Promise<void>;
+  private escritura = Promise.resolve();
+  private soloLectura = false;
+  error = false;
+
+  cargar(): Promise<void> {
+    return this.inicio ??= this.inicializar();
+  }
+
+  consultar(): Estado {
+    return structuredClone(this.estado);
+  }
+
+  actualizar(fn: (estado: Estado) => void): void {
+    if (this.soloLectura) throw new Error('storage.unavailable');
+    const siguiente = this.consultar();
+    fn(siguiente);
+    siguiente.revision++;
+    const texto = JSON.stringify(siguiente);
+    try { localStorage.setItem(DIARIO, texto); } catch { /* Preferences puede seguir disponible. */ }
+    this.estado = siguiente;
+    void this.persistir(texto);
+  }
+
+  private async inicializar() {
+    const pendiente = recuperar(json(this.leerLocal(DIARIO)));
+    let original: string | null;
+    try {
+      ({ value: original } = await Preferences.get({ key: CLAVE }));
+    } catch {
+      this.error = true;
+      this.soloLectura = true;
+      this.estado = { ...structuredClone(DEFAULT), ...(pendiente ?? this.legado()) };
+      return;
+    }
+    const guardado = recuperar(json(original));
+    if (original !== null && !guardado) {
+      try {
+        const copia = `${CLAVE}-recuperacion`;
+        if ((await Preferences.get({ key: copia })).value === null) {
+          await Preferences.set({ key: copia, value: original });
+        }
+      } catch {
+        this.error = true;
+        this.soloLectura = true;
+        return;
+      }
+      // Una versión posterior se conserva para que la aplicación que la escribió pueda abrirla.
+      const data = json(original);
+      if (objeto(data) && typeof data['version'] === 'number' && data['version'] > 1) {
+        this.error = true;
+        this.soloLectura = true;
+        return;
+      }
+    }
+    const usarPendiente = pendiente && (pendiente.revision ?? 0) > (guardado?.revision ?? -1);
+    this.estado = { ...structuredClone(DEFAULT), ...(usarPendiente ? pendiente : guardado ?? this.legado()) };
+    if (usarPendiente || !guardado) await this.persistir(JSON.stringify(this.estado));
+  }
+
+  private legado(): Partial<Estado> {
+    const equipos = json(this.leerLocal('pokedex-equipos'));
+    const idioma = this.leerLocal('pokedex-idioma');
+    const fichas = Number(this.leerLocal('pokedex-fichas-shiny'));
+    return {
+      equipos: Array.isArray(equipos) ? equipos.filter(esEquipo) : [],
+      idioma: idioma === 'es' || idioma === 'en' ? idioma : null,
+      fichas: cantidad(fichas) ? fichas : 0,
+    };
+  }
+
+  private leerLocal(clave: string): string | null {
+    try { return localStorage.getItem(clave); } catch { return null; }
+  }
+
+  private persistir(texto: string): Promise<void> {
+    this.escritura = this.escritura.then(async () => {
+      try {
+        await Preferences.set({ key: CLAVE, value: texto });
+        try {
+          if (this.leerLocal(DIARIO) === texto) localStorage.removeItem(DIARIO);
+        } catch { /* Una copia pendiente equivalente se ignora al iniciar. */ }
+        this.error = false;
+      } catch {
+        this.error = true;
+      }
+    });
+    return this.escritura;
+  }
+}

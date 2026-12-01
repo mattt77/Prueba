@@ -1,4 +1,5 @@
-import { NgModule } from '@angular/core';
+import { AlmacenamientoService } from './services/almacenamiento.service';
+import { inject, NgModule, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { RouteReuseStrategy } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
@@ -19,6 +20,7 @@ import { AppRoutingModule } from './app-routing.module';
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideHttpClient(),
+    provideAppInitializer(() => inject(AlmacenamientoService).cargar()),
   ],
   bootstrap: [AppComponent],
 })

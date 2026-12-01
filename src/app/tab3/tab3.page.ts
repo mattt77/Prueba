@@ -29,6 +29,7 @@ export class Tab3Page {
   dificultad: Dificultad = 'facil';
   totalPreguntas = PREGUNTAS_POR_RONDA;
 
+  private partidaId = '';
   numero = 0;   // número de la pregunta actual (1 a 10)
   aciertos = 0;
   fichas = 0;
@@ -68,11 +69,13 @@ export class Tab3Page {
   }
 
   comenzar() {
+    if (this.cargando) return;
     this.cargando = true;
     this.error = false;
 
     this.trivia.preparar().subscribe({
       next: () => {
+        this.partidaId = crypto.randomUUID();
         this.numero = 1;
         this.aciertos = 0;
         this.cargando = false;
@@ -148,6 +151,7 @@ export class Tab3Page {
   }
 
   siguiente() {
+    if (this.estado !== 'pregunta' || this.elegida === null) return;
     if (this.numero >= this.totalPreguntas) {
       this.terminar();
       return;
@@ -172,10 +176,7 @@ export class Tab3Page {
   }
 
   private terminar() {
-    this.ganadas = this.trivia.recompensa(this.dificultad, this.aciertos);
-    if (this.ganadas > 0) {
-      this.fichasService.sumar(this.ganadas);
-    }
+    this.ganadas = this.fichasService.registrarPartida(this.partidaId, this.dificultad, this.aciertos);
     this.fichas = this.fichasService.cantidad();
     this.estado = 'resultado';
     this.cdr.markForCheck();

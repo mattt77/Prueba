@@ -4,7 +4,6 @@ import { addIcons } from 'ionicons';
 import { add, peopleOutline, trash } from 'ionicons/icons';
 import { Equipo, MAX_MIEMBROS, MiembroEquipo } from '../models/equipo.model';
 import { EquipoService } from '../services/equipo.service';
-import { FichasService } from '../services/fichas.service';
 import { IdiomaService } from '../services/idioma.service';
 
 @Component({
@@ -19,7 +18,6 @@ export class Tab2Page {
 
   constructor(
     private equipoService: EquipoService,
-    private fichasService: FichasService,
     private idioma: IdiomaService,
     private alertCtrl: AlertController,
     private navCtrl: NavController,
@@ -83,11 +81,6 @@ export class Tab2Page {
           text: this.idioma.t('comun.eliminar'),
           role: 'destructive',
           handler: () => {
-            // Devuelve las fichas de los Pokémon shiny del equipo borrado
-            const shinys = equipo.miembros.filter((m) => m.shiny).length;
-            if (shinys > 0) {
-              this.fichasService.sumar(shinys);
-            }
             this.equipoService.eliminar(equipo.id);
             this.cargar();
           },

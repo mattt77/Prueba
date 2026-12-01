@@ -1,40 +1,28 @@
 import { Injectable } from '@angular/core';
+import { AlmacenamientoService } from './almacenamiento.service';
+import { DIFICULTADES, Dificultad, PREGUNTAS_POR_RONDA } from '../models/trivia.model';
 
 @Injectable({ providedIn: 'root' })
 export class FichasService {
-  private readonly clave = 'pokedex-fichas-shiny';
-
-  constructor() {}
+  constructor(private almacenamiento: AlmacenamientoService) {}
 
   cantidad(): number {
-    try {
-      return Number(localStorage.getItem(this.clave)) || 0;
-    } catch {
-      return 0;
-    }
+    return this.almacenamiento.consultar().fichas;
   }
 
-  sumar(cantidad: number) {
-    this.guardar(this.cantidad() + cantidad);
+  registrarPartida(id: string, dificultad: Dificultad, aciertos: number): number {
+    if (!id || !Object.hasOwn(DIFICULTADES, dificultad) ||
+      !Number.isInteger(aciertos) || aciertos < 0 || aciertos > PREGUNTAS_POR_RONDA ||
+      this.almacenamiento.consultar().partidas.some((p) => p.id === id)) return 0;
+    const premio = aciertos === PREGUNTAS_POR_RONDA ? DIFICULTADES[dificultad].recompensa : 0;
+    this.almacenamiento.actualizar((estado) => {
+      estado.partidas.unshift({ id, dificultad, aciertos, fecha: Date.now() });
+      estado.fichas += premio;
+    });
+    return premio;
   }
 
-  // Devuelve false si no había fichas para gastar
-  gastar(): boolean {
-    const actual = this.cantidad();
-    if (actual <= 0) {
-      return false;
-    }
-    this.guardar(actual - 1);
-    return true;
-  }
-
-  devolver() {
-    this.sumar(1);
-  }
-
-  private guardar(valor: number) {
-    try {
-      localStorage.setItem(this.clave, String(valor));
-    } catch {}
+  historial() {
+    return this.almacenamiento.consultar().partidas;
   }
 }

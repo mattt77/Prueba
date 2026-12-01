@@ -19,7 +19,6 @@ import { add, create, shareOutline, sparkles, trash } from 'ionicons/icons';
 import { Equipo, MAX_MIEMBROS, MiembroEquipo } from '../../models/equipo.model';
 import { PokemonItem } from '../../models/pokemon.model';
 import { EquipoService } from '../../services/equipo.service';
-import { FichasService } from '../../services/fichas.service';
 import { IdiomaService } from '../../services/idioma.service';
 import { NombresService } from '../../services/nombres.service';
 import { PokemonService } from '../../services/pokemon.service';
@@ -61,7 +60,6 @@ export class EditorEquipoPage implements OnInit {
     private api: PokeApiService,
     private pokemonService: PokemonService,
     private tiposService: TiposService,
-    private fichasService: FichasService,
     public nombres: NombresService,
     private idioma: IdiomaService,
     private alertCtrl: AlertController,
@@ -136,15 +134,12 @@ export class EditorEquipoPage implements OnInit {
     if ((await alerta.onDidDismiss()).role !== 'confirm') return;
     const actual = this.equipoService.obtener(id);
     if (!actual) return;
-    const diferencia = data.filter((m) => m.shiny).length - actual.miembros.filter((m) => m.shiny).length;
-    if (diferencia > this.fichasService.cantidad()) {
+    actual.miembros = data;
+    if (data.some((m) => m.tera)) actual.formato = 'tera';
+    if (!this.equipoService.guardar(actual)) {
       await this.mostrarToast('importar.fichas');
       return;
     }
-    actual.miembros = data;
-    if (data.some((m) => m.tera)) actual.formato = 'tera';
-    this.equipoService.guardar(actual);
-    this.fichasService.sumar(-diferencia);
     this.equipo = actual;
     this.refrescar();
   }
@@ -233,24 +228,15 @@ export class EditorEquipoPage implements OnInit {
     const { data, role } = await modal.onWillDismiss<MiembroEquipo>();
     if (role !== 'guardado' || !data) return;
 
-    // Fichas shiny: se gasta al activar y se devuelve al desactivar
-    let aviso = '';
-    if (data.shiny && !original.shiny) {
-      if (this.fichasService.gastar()) {
-        aviso = 'editor.fichaUsada';
-      } else {
-        data.shiny = false; // por seguridad: sin fichas no se puede activar
-      }
-    } else if (!data.shiny && original.shiny) {
-      this.fichasService.devolver();
-      aviso = 'editor.fichaDevuelta';
-    }
-
     equipo.miembros[indice] = data;
-    this.equipoService.guardar(equipo);
+    if (!this.equipoService.guardar(equipo)) {
+      equipo.miembros[indice] = original;
+      await this.mostrarToast('importar.fichas');
+      return;
+    }
     this.refrescar();
-    if (aviso) {
-      this.mostrarToast(aviso);
+    if (original.shiny !== data.shiny) {
+      void this.mostrarToast(data.shiny ? 'editor.fichaUsada' : 'editor.fichaDevuelta');
     }
   }
 
@@ -269,7 +255,6 @@ export class EditorEquipoPage implements OnInit {
     await deslizable.close();
     const quitado = equipo.miembros.splice(indice, 1)[0];
     if (quitado.shiny) {
-      this.fichasService.devolver();
       this.mostrarToast('editor.fichaDevuelta');
     }
     this.equipoService.guardar(equipo);
