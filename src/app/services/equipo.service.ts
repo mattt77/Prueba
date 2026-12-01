@@ -23,7 +23,7 @@ export class EquipoService {
 
   crear(nombre: string): Equipo {
     const equipo: Equipo = {
-      id: Date.now().toString(36),
+      id: crypto.randomUUID(),
       nombre: nombre.trim() || 'Equipo',
       miembros: [],
       actualizado: Date.now(),
@@ -32,7 +32,17 @@ export class EquipoService {
     return equipo;
   }
 
+  duplicar(equipo: Equipo, nombre: string): Equipo {
+    const copia: Equipo = {
+      ...structuredClone(equipo), id: crypto.randomUUID(), nombre,
+      miembros: equipo.miembros.map((m) => ({ ...structuredClone(m), shiny: false })),
+    };
+    this.guardar(copia);
+    return copia;
+  }
+
   guardar(equipo: Equipo) {
+    if (equipo.miembros.length > 6) throw new RangeError('MAX_MIEMBROS');
     equipo.actualizado = Date.now();
     const lista = this.listar();
     const i = lista.findIndex((e) => e.id === equipo.id);

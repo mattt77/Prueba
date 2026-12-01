@@ -52,7 +52,7 @@ export class DetallePokemonComponent implements OnInit {
     this.cargar();
   }
 
-  async cargar(id = this.pokemon.id) {
+  async cargar(id: number | string = this.pokemon.id) {
     this.cargando = true;
     this.error = false;
     this.especie = undefined;

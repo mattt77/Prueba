@@ -29,6 +29,11 @@ export interface MiembroEquipo {
   evs: Stats;
   ivs: Stats;
   shiny: boolean;       // se usará cuando la trivia desbloquee shinys
+  apodo?: string;
+  genero?: "M" | "F";
+  habilidad?: string;
+  objeto?: string;
+  tera?: string;
 }
 
 export interface Equipo {
@@ -36,4 +41,5 @@ export interface Equipo {
   nombre: string;
   miembros: MiembroEquipo[];
   actualizado: number;
+  formato?: "standard" | "tera";
 }

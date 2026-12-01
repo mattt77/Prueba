@@ -5,7 +5,7 @@
     </ion-buttons>
     <ion-title>{{ miembro.name | titlecase }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button [strong]="true" [disabled]="cargando || error" (click)="guardar()">
+      <ion-button [strong]="true" [disabled]="cargando || error || guardando" (click)="guardar()">
         {{ 'comun.guardar' | t }}
       </ion-button>
     </ion-buttons>
@@ -41,6 +41,44 @@
           <ion-label>{{ 'miembro.general' | t }}</ion-label>
         </ion-item>
         <div slot="content" class="ion-padding">
+          @if (formas.length > 1) {
+            <ion-select [label]="'detalle.formas' | t" [value]="miembro.name" (ionChange)="cargar($event.detail.value)">
+              @for (forma of formas; track forma.clave) {
+                <ion-select-option [value]="forma.clave">{{ forma.etiqueta }}</ion-select-option>
+              }
+            </ion-select>
+          }
+          <ion-input [label]="'miembro.apodo' | t" [value]="miembro.apodo" [maxlength]="30"
+            (ionInput)="miembro.apodo = $event.detail.value || undefined"></ion-input>
+          @if (generos.length) {
+            <ion-select [label]="'miembro.genero' | t" [value]="miembro.genero ?? ''"
+              (ionChange)="miembro.genero = $event.detail.value || undefined">
+              <ion-select-option value="">{{ 'miembro.ninguno' | t }}</ion-select-option>
+              @for (g of generos; track g) {
+                <ion-select-option [value]="g">{{ (g === 'M' ? 'miembro.macho' : 'miembro.hembra') | t }}</ion-select-option>
+              }
+            </ion-select>
+          }
+          <ion-select [label]="'detalle.habilidades' | t" [value]="miembro.habilidad ?? ''"
+            (ionChange)="miembro.habilidad = $event.detail.value || undefined">
+            <ion-select-option value="">{{ 'miembro.ninguno' | t }}</ion-select-option>
+            @for (h of detalle?.habilidades; track h.clave) {
+              <ion-select-option [value]="h.clave">{{ nombresHabilidades[h.clave] ?? nombres.formatear(h.clave) }}</ion-select-option>
+            }
+          </ion-select>
+          <ion-input [label]="'miembro.objeto' | t" placeholder="e.g. leftovers" [value]="miembro.objeto"
+            (ionChange)="cambiarObjeto($event.detail.value ?? ''); verificarObjeto()"></ion-input>
+          @if (objetoError) { <p role="alert">{{ 'miembro.errorObjeto' | t }}</p> }
+          @if (objetoNombre) { <p>{{ objetoNombre }}</p> }
+          @if (permiteTera) {
+            <ion-select [label]="'miembro.tera' | t" [value]="miembro.tera ?? ''"
+              (ionChange)="miembro.tera = $event.detail.value || undefined">
+              <ion-select-option value="">{{ 'miembro.ninguno' | t }}</ion-select-option>
+              @for (t of tipos; track t) {
+                <ion-select-option [value]="t">{{ nombres.tipo(t) }}</ion-select-option>
+              }
+            </ion-select>
+          }
           <p class="etiqueta">{{ 'miembro.nivel' | t }}: {{ miembro.nivel }}</p>
           <ion-range
             [min]="1"
@@ -121,7 +159,7 @@
               <ion-range
                 [min]="0"
                 [max]="maxEv"
-                [step]="4"
+                [step]="1"
                 [pin]="true"
                 [value]="miembro.evs[c]"
                 (ionChange)="cambiarEv(c, $event)"
@@ -154,5 +192,12 @@
         </div>
       </ion-accordion>
     </ion-accordion-group>
+    <section class="ion-padding">
+      @if (campoInvalido) { <p role="alert">{{ campoInvalido | t }}</p> }
+      <h3>{{ 'miembro.statsFinales' | t }}</h3>
+      @for (stat of finales; track stat.clave) {
+        <p>{{ 'stat.' + stat.clave | t }} <strong>{{ stat.valor }}</strong></p>
+      }
+    </section>
   }
 </ion-content>

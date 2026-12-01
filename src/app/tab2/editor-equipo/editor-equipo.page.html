@@ -19,7 +19,7 @@
         <ion-label>{{ 'editor.vistaPokemon' | t }}</ion-label>
       </ion-segment-button>
       <ion-segment-button value="debilidades">
-        <ion-label>{{ 'detalle.debilidades' | t }}</ion-label>
+        <ion-label>{{ 'editor.analisis' | t }}</ion-label>
       </ion-segment-button>
     </ion-segment>
   </ion-toolbar>
@@ -29,7 +29,16 @@
   @if (equipo) {
     <!-- Vista: Pokémon del equipo -->
     @if (vista === 'miembros') {
+      <div class="ion-padding">
+        <p>{{ equipo.miembros.length }}/{{ maxMiembros }}</p>
+        <ion-progress-bar [value]="equipo.miembros.length / maxMiembros"></ion-progress-bar>
+        <ion-toggle [checked]="equipo.formato === 'tera'" (ionChange)="formato($event.detail.checked)">
+          {{ 'editor.tera' | t }}
+        </ion-toggle>
+        <ion-button fill="outline" (click)="duplicar()">{{ 'editor.duplicar' | t }}</ion-button>
+      </div>
       <ion-list>
+        <ion-reorder-group [disabled]="equipo.miembros.length < 2" (ionReorderEnd)="reordenar($event)">
         @for (m of equipo.miembros; track $index; let i = $index) {
           <ion-item-sliding #deslizable>
             <ion-item [button]="true" [detail]="true" (click)="editar(i)">
@@ -38,7 +47,7 @@
               </ion-avatar>
               <ion-label>
                 <h2>
-                  {{ m.name | titlecase }}
+                  {{ m.apodo || (m.name | titlecase) }}
                   @if (m.shiny) {
                     <ion-icon name="sparkles" color="warning"></ion-icon>
                   }
@@ -55,6 +64,7 @@
                 }
               </ion-label>
               <ion-note slot="end">{{ 'editor.nivel' | t }} {{ m.nivel }}</ion-note>
+              <ion-reorder slot="end"></ion-reorder>
             </ion-item>
 
             <ion-item-options side="end">
@@ -65,6 +75,7 @@
           </ion-item-sliding>
         }
 
+        </ion-reorder-group>
         @for (l of libres; track l) {
           <ion-item [button]="true" class="libre" (click)="agregar()">
             <ion-icon slot="start" name="add"></ion-icon>
@@ -116,7 +127,25 @@
             </ion-row>
           }
         </ion-grid>
-        <p class="ayuda">{{ 'debilidades.ayuda' | t }}</p>
+        <section class="ion-padding">
+          <h3>{{ 'editor.sinRespaldo' | t }}</h3>
+          @for (tipo of sinRespaldo; track tipo) { <ion-chip>{{ nombres.tipo(tipo) }}</ion-chip> }
+          @if (analisisCargando) {
+            <ion-spinner></ion-spinner>
+          } @else {
+            <h3>{{ 'editor.cobertura' | t }}</h3>
+            @for (tipo of cobertura; track tipo) { <ion-chip>{{ nombres.tipo(tipo) }}</ion-chip> }
+            @empty { <p>{{ 'comun.sinDatos' | t }}</p> }
+            @for (perfil of perfiles | keyvalue; track perfil.key) {
+              <p>{{ perfil.key | t }} <strong>{{ perfil.value }}</strong></p>
+            }
+            <p>{{ 'editor.velocidadMedia' | t }} <strong>{{ velocidadMedia }}</strong></p>
+            @if (analisisParcial) {
+              <ion-button (click)="cargarTipos()">{{ 'comun.reintentar' | t }}</ion-button>
+            }
+          }
+          <p>{{ 'editor.recomendacion' | t }}</p>
+        </section>
       }
     }
   }

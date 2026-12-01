@@ -1,12 +1,17 @@
+import { PokemonDetalle } from '../../models/pokemon.model';
+import { IdiomaService } from '../../services/idioma.service';
+import { TIPOS } from '../../services/tipos.service';
+import { estadisticasFinales, validarValores } from '../../utils/competitivo';
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import {
+  AlertController,
   InputCustomEvent,
   ModalController,
   RangeCustomEvent,
   SelectCustomEvent,
   ToggleCustomEvent,
 } from '@ionic/angular';
-import { forkJoin } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, of, switchMap } from 'rxjs';
 import {
   CLAVES_STATS,
   ClaveStat,
@@ -30,6 +35,17 @@ import { PokemonService } from '../../services/pokemon.service';
 export class EditorMiembroComponent implements OnInit {
   @Input() miembro!: MiembroEquipo;
 
+  @Input() permiteTera = false;
+  detalle?: PokemonDetalle;
+  formas: { clave: string; etiqueta: string }[] = [];
+  generos: ('M' | 'F')[] = [];
+  tipos = TIPOS;
+  objetoError = false;
+  guardando = false;
+  objetoNombre = '';
+  campoInvalido = '';
+  nombresHabilidades: Record<string, string> = {};
+
   claves = CLAVES_STATS;
   maxEv = MAX_EV;
   posiciones = Array.from({ length: MAX_ATAQUES }, (_, i) => i);
@@ -50,6 +66,8 @@ export class EditorMiembroComponent implements OnInit {
     private fichasService: FichasService,
     public equipoService: EquipoService,
     public nombres: NombresService,
+    private alerta: AlertController,
+    private idioma: IdiomaService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -60,15 +78,43 @@ export class EditorMiembroComponent implements OnInit {
     this.cargar();
   }
 
-  cargar() {
+  cargar(id: number | string = this.miembro.pokemonId) {
     this.cargando = true;
     this.error = false;
 
     forkJoin([
-      this.pokemonService.getDetalle(this.miembro.pokemonId),
+      this.pokemonService.getDetalle(id).pipe(switchMap((detalle) =>
+        this.pokemonService.getEspecie(detalle.especie).pipe(
+          catchError(() => of(null)),
+          switchMap((especie) => of({ detalle, especie })),
+        ))),
       this.nombres.cargar(),
     ]).subscribe({
-      next: ([detalle]) => {
+      next: ([{ detalle, especie }]) => {
+        this.detalle = detalle;
+        if (especie) {
+          this.formas = especie.varieties.map((v) => ({
+            clave: v.pokemon.name, etiqueta: this.nombres.formatear(v.pokemon.name),
+          }));
+          this.generos = especie.gender_rate < 0 ? [] : especie.gender_rate === 0 ? ['M'] :
+            especie.gender_rate === 8 ? ['F'] : ['M', 'F'];
+          if (this.miembro.genero && !this.generos.includes(this.miembro.genero)) this.miembro.genero = undefined;
+        }
+        this.miembro.pokemonId = detalle.id;
+        this.miembro.name = detalle.name;
+        this.miembro.imagen = detalle.imagen;
+        this.miembro.tipos = detalle.tipos;
+        if (this.miembro.habilidad && !detalle.habilidades.some((h) => h.clave === this.miembro.habilidad)) {
+          this.miembro.habilidad = undefined;
+        }
+        this.slots = this.slots.map((a) => detalle.ataques.includes(a) ? a : '');
+        for (const h of detalle.habilidades) {
+          void this.nombreOficial('ability', h.clave).then((nombre) => {
+            this.nombresHabilidades[h.clave] = nombre;
+            this.cdr.markForCheck();
+          }).catch(() => undefined);
+        }
+        if (this.miembro.objeto) void this.verificarObjeto();
         this.disponibles = [...detalle.ataques].sort((a, b) =>
           this.nombres.ataque(a).localeCompare(this.nombres.ataque(b))
         );
@@ -123,21 +169,76 @@ export class EditorMiembroComponent implements OnInit {
   cambiarEv(clave: ClaveStat, ev: RangeCustomEvent) {
     const pedido = Number(ev.detail.value);
     const maximoPosible = this.evsRestantes + this.miembro.evs[clave];
-    const valor = Math.min(pedido, maximoPosible);
+    const valor = Math.max(0, Math.min(pedido, maximoPosible, MAX_EV));
+    this.campoInvalido = valor !== pedido ? 'miembro.errorValores' : '';
     this.miembro.evs[clave] = valor;
     ev.target.value = valor; // si se pasó del total, la barra vuelve al máximo permitido
   }
 
   cambiarIv(clave: ClaveStat, ev: InputCustomEvent) {
+    this.campoInvalido = ev.detail.value === '' || !Number.isInteger(Number(ev.detail.value)) ||
+      Number(ev.detail.value) < 0 || Number(ev.detail.value) > MAX_IV ? 'miembro.errorValores' : '';
     const numero = Math.round(Number(ev.detail.value));
     const valor = isNaN(numero) ? 0 : Math.min(Math.max(numero, 0), MAX_IV);
     this.miembro.ivs[clave] = valor;
     ev.target.value = valor; // corrige valores fuera de 0-31
   }
 
-  guardar() {
-    this.miembro.ataques = this.slots.filter((a) => a);
-    this.modalCtrl.dismiss(this.miembro, 'guardado');
+  get finales() {
+    return this.detalle ? estadisticasFinales(this.detalle.stats, this.miembro) : [];
+  }
+
+  cambiarObjeto(texto: string) {
+    this.miembro.objeto = texto.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || undefined;
+    this.objetoError = false;
+    this.objetoNombre = '';
+  }
+
+  private async nombreOficial(recurso: 'item' | 'ability', clave: string) {
+    const respuesta = await firstValueFrom(this.pokemonService.getNombre(recurso, clave));
+    return respuesta.names.find((n) => n.language.name === this.idioma.idioma)?.name ??
+      respuesta.names.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave);
+  }
+
+  async verificarObjeto(): Promise<boolean> {
+    if (!this.miembro.objeto) return true;
+    const clave = this.miembro.objeto;
+    try {
+      const nombre = await this.nombreOficial('item', clave);
+      if (this.miembro.objeto !== clave) return false;
+      this.objetoNombre = nombre;
+      this.objetoError = false;
+      return true;
+    } catch {
+      if (this.miembro.objeto === clave) this.objetoError = true;
+      return false;
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+
+  async guardar() {
+    if (this.guardando || !validarValores(this.miembro)) return;
+    this.guardando = true;
+    try {
+      if (!await this.verificarObjeto()) return;
+      if (this.miembro.shiny && !this.eraShiny) {
+        const alerta = await this.alerta.create({
+          header: this.idioma.t('editor.confirmarFicha'),
+          buttons: [
+            { text: this.idioma.t('comun.cancelar'), role: 'cancel' },
+            { text: this.idioma.t('comun.guardar'), role: 'confirm' },
+          ],
+        });
+        await alerta.present();
+        if ((await alerta.onDidDismiss()).role !== 'confirm') return;
+      }
+      this.miembro.ataques = this.slots.filter((a) => a);
+      await this.modalCtrl.dismiss(this.miembro, 'guardado');
+    } finally {
+      this.guardando = false;
+      this.cdr.markForCheck();
+    }
   }
 
   cancelar() {

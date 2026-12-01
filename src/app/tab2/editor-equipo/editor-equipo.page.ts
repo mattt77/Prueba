@@ -3,12 +3,17 @@ import { ActivatedRoute } from '@angular/router';
 import {
   AlertController,
   IonItemSliding,
+  ReorderEndCustomEvent,
   LoadingController,
   ModalController,
   NavController,
   SegmentCustomEvent,
   ToastController,
 } from '@ionic/angular';
+import { catchError, firstValueFrom, from, mergeMap, of, toArray } from 'rxjs';
+import { PokeApiService } from '../../services/poke-api.service';
+import { estadisticasFinales } from '../../utils/competitivo';
+import { ReferenciaApi } from '../../models/poke-api.model';
 import { addIcons } from 'ionicons';
 import { add, create, shareOutline, sparkles, trash } from 'ionicons/icons';
 import { Equipo, MAX_MIEMBROS, MiembroEquipo } from '../../models/equipo.model';
@@ -18,7 +23,7 @@ import { FichasService } from '../../services/fichas.service';
 import { IdiomaService } from '../../services/idioma.service';
 import { NombresService } from '../../services/nombres.service';
 import { PokemonService } from '../../services/pokemon.service';
-import { ResumenTipo, TiposService } from '../../services/tipos.service';
+import { TIPOS, ResumenTipo, TiposService } from '../../services/tipos.service';
 import { SelectorPokemonComponent } from '../../components/selector-pokemon/selector-pokemon.component';
 import { EditorMiembroComponent } from '../../components/editor-miembro/editor-miembro.component';
 import { ExportarEquipoComponent } from '../../components/exportar-equipo/exportar-equipo.component';
@@ -32,6 +37,16 @@ import { ExportarEquipoComponent } from '../../components/exportar-equipo/export
 export class EditorEquipoPage implements OnInit {
   equipo?: Equipo;
   libres: number[] = [];
+  maxMiembros = MAX_MIEMBROS;
+  cobertura: string[] = [];
+  perfiles: Record<string, number> = {};
+  velocidadMedia = 0;
+  analisisCargando = false;
+  analisisParcial = false;
+  private analisisVersion = 0;
+  get sinRespaldo() {
+    return this.resumen.filter((r) => r.resistentes === 0 && r.inmunes === 0).map((r) => r.tipo);
+  }
   private id = '';
 
   vista: 'miembros' | 'debilidades' = 'miembros';
@@ -43,6 +58,7 @@ export class EditorEquipoPage implements OnInit {
     private route: ActivatedRoute,
     private navCtrl: NavController,
     private equipoService: EquipoService,
+    private api: PokeApiService,
     private pokemonService: PokemonService,
     private tiposService: TiposService,
     private fichasService: FichasService,
@@ -95,6 +111,7 @@ export class EditorEquipoPage implements OnInit {
 
   cambiarVista(ev: SegmentCustomEvent) {
     this.vista = ev.detail.value === 'debilidades' ? 'debilidades' : 'miembros';
+    if (this.vista === 'debilidades') void this.analizar();
   }
 
   async exportar() {
@@ -154,8 +171,12 @@ export class EditorEquipoPage implements OnInit {
 
     this.pokemonService.getDetalle(data.id).subscribe({
       next: (detalle) => {
-        equipo.miembros.push(this.equipoService.crearMiembro(detalle));
-        this.equipoService.guardar(equipo);
+        const vigente = this.equipoService.obtener(equipo.id);
+        if (vigente && vigente.miembros.length < MAX_MIEMBROS) {
+          vigente.miembros.push(this.equipoService.crearMiembro(detalle));
+          this.equipoService.guardar(vigente);
+          this.equipo = vigente;
+        }
         cargando.dismiss();
         this.refrescar();
       },
@@ -180,7 +201,7 @@ export class EditorEquipoPage implements OnInit {
     const modal = await this.modalCtrl.create({
       component: EditorMiembroComponent,
       // Se pasa una copia: si se cancela, el original no cambia
-      componentProps: { miembro: structuredClone(original) },
+      componentProps: { miembro: structuredClone(original), permiteTera: equipo.formato === 'tera' },
     });
     await modal.present();
     const { data, role } = await modal.onWillDismiss<MiembroEquipo>();
@@ -229,6 +250,72 @@ export class EditorEquipoPage implements OnInit {
     this.refrescar();
   }
 
+  duplicar() {
+    if (!this.equipo) return;
+    const copia = this.equipoService.duplicar(this.equipo, `${this.equipo.nombre} · ${this.idioma.t('editor.copia')}`);
+    void this.navCtrl.navigateForward(['/tabs/tab2/equipo', copia.id]);
+  }
+
+  formato(tera: boolean) {
+    if (!this.equipo) return;
+    this.equipo.formato = tera ? 'tera' : 'standard';
+    this.equipoService.guardar(this.equipo);
+  }
+
+  reordenar(evento: ReorderEndCustomEvent) {
+    if (!this.equipo) {
+      void evento.detail.complete(false);
+      return;
+    }
+    const { from, to } = evento.detail;
+    const [miembro] = this.equipo.miembros.splice(from, 1);
+    this.equipo.miembros.splice(to, 0, miembro);
+    void evento.detail.complete(false);
+    this.equipoService.guardar(this.equipo);
+    this.refrescar();
+  }
+
+  private async analizar() {
+    const equipo = this.equipo;
+    if (!equipo || !this.tiposListos || !equipo.miembros.length) return;
+    const version = ++this.analisisVersion;
+    this.analisisCargando = true;
+    const movimientos = [...new Set(equipo.miembros.flatMap((m) => m.ataques))];
+    const [stats, ataques] = await Promise.all([
+      firstValueFrom(from(equipo.miembros).pipe(mergeMap(async (m) => {
+        try {
+          const detalle = await firstValueFrom(this.pokemonService.getDetalle(m.pokemonId));
+          return estadisticasFinales(detalle.stats, m);
+        } catch { return []; }
+      }, 3), toArray())),
+      firstValueFrom(from(movimientos).pipe(mergeMap((m) =>
+        this.api.get<{ type: ReferenciaApi; damage_class: ReferenciaApi }>(`move/${m}`).pipe(catchError(() => of(null))), 4),
+      toArray())),
+    ]);
+    if (version !== this.analisisVersion) return;
+    const ofensivos = ataques.filter((a) => a && a.damage_class.name !== 'status');
+    this.cobertura = TIPOS.filter((defensor) => ofensivos.some((a) =>
+      a && this.tiposService.multiplicador(a.type.name, [defensor]) > 1));
+    this.perfiles = {};
+    let velocidad = 0;
+    for (const lista of stats.filter((s) => s.length)) {
+      const valor = (clave: string) => lista.find((s) => s.clave === clave)?.valor ?? 0;
+      const fisico = valor('attack');
+      const especial = valor('special-attack');
+      const incremento = (clave: string) => this.perfiles[clave] = (this.perfiles[clave] ?? 0) + 1;
+      incremento(fisico > especial * 1.15 ? 'editor.fisico' : especial > fisico * 1.15 ? 'editor.especial' : 'editor.mixto');
+      const mayorAtaque = Math.max(fisico, especial);
+      const defensa = (valor('defense') + valor('special-defense')) / 2;
+      incremento(mayorAtaque > defensa * 1.2 ? 'editor.rolOfensivo' :
+        defensa > mayorAtaque * 1.2 ? 'editor.rolDefensivo' : 'editor.rolEquilibrado');
+      velocidad += valor('speed');
+    }
+    this.velocidadMedia = Math.round(velocidad / Math.max(1, stats.filter((s) => s.length).length));
+    this.analisisParcial = stats.some((s) => !s.length) || ataques.some((a) => !a);
+    this.analisisCargando = false;
+    this.cdr.markForCheck();
+  }
+
   private async mostrarToast(clave: string) {
     const toast = await this.toastCtrl.create({
       message: this.idioma.t(clave),
@@ -248,6 +335,7 @@ export class EditorEquipoPage implements OnInit {
         this.equipo.miembros.map((m) => m.tipos)
       );
     }
+    if (this.vista === 'debilidades') void this.analizar();
     this.cdr.markForCheck();
   }
 }
