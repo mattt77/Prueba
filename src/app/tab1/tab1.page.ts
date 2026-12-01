@@ -1,3 +1,4 @@
+import { TemaService } from '../services/tema.service';
 import { Subscription, catchError, forkJoin, from, map, mergeMap, of, toArray } from 'rxjs';
 import { TIPOS, TiposService } from '../services/tipos.service';
 import { NombresService } from '../services/nombres.service';
@@ -58,6 +59,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     private pokemonService: PokemonService,
     private modalCtrl: ModalController,
     public idioma: IdiomaService,
+    public tema: TemaService,
     private tiposService: TiposService,
     public nombres: NombresService,
     private cdr: ChangeDetectorRef
@@ -122,7 +124,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   buscar(ev: SearchbarCustomEvent) {
-    this.texto = (ev.detail.value ?? '').toLowerCase().trim();
+    this.texto = (ev.detail.value ?? '').toLowerCase().trim().replaceAll('-', ' ');
     this.aplicarFiltro();
   }
 

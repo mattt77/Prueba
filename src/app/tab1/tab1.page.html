@@ -13,6 +13,14 @@
       <ion-segment-button value="tipos">{{ 'tipos.titulo' | t }}</ion-segment-button>
     </ion-segment>
   </ion-toolbar>
+  <ion-toolbar>
+    <ion-select class="tema" [label]="'tema.titulo' | t" [value]="tema.tema"
+      (ionChange)="tema.cambiar($event.detail.value)">
+      @for (opcion of ['sistema', 'claro', 'oscuro']; track opcion) {
+        <ion-select-option [value]="opcion">{{ ('tema.' + opcion) | t }}</ion-select-option>
+      }
+    </ion-select>
+  </ion-toolbar>
   @if (vista === 'pokedex') {
   <ion-toolbar>
     <ion-segment
@@ -52,12 +60,17 @@
     <ion-select [label]="'pokedex.orden' | t" [value]="ordenarNombre ? 'nombre' : 'id'"
       (ionChange)="cambiarOrden($event.detail.value)">
       <ion-select-option value="id">{{ 'pokedex.numero' | t }}</ion-select-option>
-      <ion-select-option value="nombre">{{ 'equipos.nombre' | t }}</ion-select-option>
+      <ion-select-option value="nombre">{{ 'pokedex.nombre' | t }}</ion-select-option>
     </ion-select>
   </div>
   @if (cargando) {
     <div class="centrado">
-      <ion-spinner name="crescent"></ion-spinner>
+      <span role="status">{{ 'comun.cargando' | t }}</span>
+      <ion-grid aria-hidden="true"><ion-row>
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <ion-col size="6" size-md="4"><ion-skeleton-text [animated]="true" class="tarjeta"></ion-skeleton-text></ion-col>
+        }
+      </ion-row></ion-grid>
     </div>
   }
 

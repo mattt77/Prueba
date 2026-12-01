@@ -1,6 +1,12 @@
 export type Idioma = 'es' | 'en';
 
 const es = {
+  'pokedex.nombre': "Nombre",
+  'tema.titulo': "Apariencia",
+  'tema.claro': "Claro",
+  'tema.oscuro': "Oscuro",
+  'tema.sistema': "Sistema",
+  'comun.cargando': "Cargando",
   'trivia.cat.evolucion': "Evolución",
   'trivia.cat.habilidad': "Habilidad",
   'trivia.cat.efectividad': "Efectividad",
@@ -69,7 +75,7 @@ const es = {
   'tipos.segundo': 'Segundo tipo defensivo',
   'tipos.ninguno': 'Ninguno',
   'tabs.pokedex': 'Pokédex',
-  'tabs.equipo': 'Equipo',
+  'tabs.equipo': 'Equipos',
   'tabs.trivia': 'Trivia',
   'comun.reintentar': 'Reintentar',
   'comun.cerrar': 'Cerrar',
@@ -183,6 +189,12 @@ const es = {
 export type ClaveTexto = keyof typeof es;
 
 const en: Record<ClaveTexto, string> = {
+  'pokedex.nombre': "Name",
+  'tema.titulo': "Appearance",
+  'tema.claro': "Light",
+  'tema.oscuro': "Dark",
+  'tema.sistema': "System",
+  'comun.cargando': "Loading",
   'trivia.cat.evolucion': "Evolution",
   'trivia.cat.habilidad': "Ability",
   'trivia.cat.efectividad': "Matchup",
@@ -251,7 +263,7 @@ const en: Record<ClaveTexto, string> = {
   'detalle.agregado': "Pokémon added",
   'comun.sinDatos': "No data available",
   'tabs.pokedex': 'Pokédex',
-  'tabs.equipo': 'Team',
+  'tabs.equipo': 'Teams',
   'tabs.trivia': 'Trivia',
   'comun.reintentar': 'Retry',
   'comun.cerrar': 'Close',

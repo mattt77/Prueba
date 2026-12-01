@@ -9,5 +9,9 @@ export const ESTILO_TIPO: Record<string, [string, string]> = {
 
 export function quitarImagenRota(evento: Event): void {
   const imagen = evento.target as HTMLImageElement;
-  imagen.hidden = true;
+  if (!imagen.src.endsWith('/assets/pokemon-sin-imagen.svg')) {
+    imagen.src = 'assets/pokemon-sin-imagen.svg';
+  } else {
+    imagen.hidden = true;
+  }
 }

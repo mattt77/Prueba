@@ -20,7 +20,7 @@ import { ESTILO_TIPO } from '../../utils/tipos';
         }
       </div>
       @if (cargando) {
-        <ion-spinner aria-label="Loading"></ion-spinner>
+        <ion-spinner [attr.aria-label]="'comun.cargando' | t"></ion-spinner>
       } @else if (error) {
         <p role="alert">{{ 'pokedex.error' | t }}</p>
         <ion-button (click)="ngOnInit()">{{ 'comun.reintentar' | t }}</ion-button>

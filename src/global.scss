@@ -33,7 +33,7 @@
  */
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
+@import "@ionic/angular/css/palettes/dark.class.css";
 @import "@ionic/angular/css/palettes/dark.system.css";
 
 .type-tag {
@@ -43,4 +43,36 @@
   border-radius: .65rem;
   font-size: .8rem;
   font-weight: 600;
+}
+
+:root {
+  --ion-font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --ion-background-color: #f4f6fa;
+  --ion-text-color: #182640;
+  --ion-card-background: #fff;
+  --ion-color-danger: #a62647;
+  --ion-color-danger-rgb: 166, 38, 71;
+  --ion-color-danger-contrast: #fff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #92213e;
+  --ion-color-danger-tint: #af3c59;
+}
+
+.ion-palette-dark {
+  --ion-background-color: #121926;
+  --ion-text-color: #edf1f9;
+  --ion-card-background: #1f293b;
+}
+
+ion-card { border-radius: 1.1rem; }
+ion-tab-bar { border-top-color: var(--ion-color-step-150, #dce3ee); }
+ion-tab-button { --color-selected: var(--ion-text-color); }
+ion-tab-button.tab-selected::part(native) { font-weight: 700; }
+ion-button { --border-radius: .7rem; }
+ion-toolbar { --padding-start: .55rem; --padding-end: .55rem; }
+summary { cursor: pointer; padding: .75rem 0; font-weight: 650; }
+button:focus-visible, summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
