@@ -66,13 +66,26 @@
           {{ 'trivia.comenzar' | t }}
         }
       </ion-button>
+      <details class="historial">
+        <summary>{{ 'trivia.historial' | t }}</summary>
+        @for (s of estadisticas; track s.dificultad) {
+          <p>{{ 'trivia.dif.' + s.dificultad | t }} · {{ 'trivia.partidas' | t }} {{ s.partidas }} ·
+            {{ 'trivia.record' | t }} {{ s.record }}/{{ totalPreguntas }} ·
+            {{ 'trivia.precision' | t }} {{ s.precision }}%</p>
+        }
+        <ul>
+          @for (p of historial; track p.id) {
+            <li>{{ 'trivia.dif.' + p.dificultad | t }} · {{ p.aciertos }}/{{ totalPreguntas }}</li>
+          }
+        </ul>
+      </details>
     }
 
     <!-- Ruleta -->
     @case ('ruleta') {
       <div class="ruleta-contenedor">
         <div class="flecha"></div>
-        <div class="ruleta" [style.transform]="'rotate(' + rotacion + 'deg)'">
+        <div class="ruleta" [style.background]="fondoRuleta" [style.transform]="'rotate(' + rotacion + 'deg)'">
           @for (c of categorias; track c; let i = $index) {
             <span
               class="etiqueta"

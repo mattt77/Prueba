@@ -1,7 +1,11 @@
 export type Dificultad = 'facil' | 'normal' | 'dificil';
-export type Categoria = 'silueta' | 'tipos' | 'generacion';
+export type Categoria = 'silueta' | 'tipos' | 'generacion' | 'evolucion' | 'habilidad' | 'efectividad' | 'stats' | 'pistas';
 
-export const CATEGORIAS: Categoria[] = ['silueta', 'tipos', 'generacion'];
+export const CATEGORIAS: Record<Dificultad, Categoria[]> = {
+  facil: ['silueta', 'tipos', 'generacion'],
+  normal: ['silueta', 'tipos', 'generacion', 'evolucion', 'habilidad', 'stats'],
+  dificil: ['silueta', 'evolucion', 'habilidad', 'efectividad', 'stats', 'pistas'],
+};
 export const DIFICULTADES_LISTA: Dificultad[] = ['facil', 'normal', 'dificil'];
 export const PREGUNTAS_POR_RONDA = 10;
 

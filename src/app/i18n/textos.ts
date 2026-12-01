@@ -1,6 +1,19 @@
 export type Idioma = 'es' | 'en';
 
 const es = {
+  'trivia.cat.evolucion': "Evolución",
+  'trivia.cat.habilidad': "Habilidad",
+  'trivia.cat.efectividad': "Efectividad",
+  'trivia.cat.stats': "Estadísticas",
+  'trivia.cat.pistas': "Pistas",
+  'trivia.preguntaHabilidad': "¿Cuál es una habilidad de {nombre}?",
+  'trivia.preguntaStats': "¿Cuál es el valor base de {stat} de {nombre}?",
+  'trivia.preguntaEvolucion': "¿De qué Pokémon evoluciona directamente {nombre}?",
+  'trivia.preguntaPistas': "¿Qué Pokémon mide {altura} m y pesa {peso} kg?",
+  'trivia.historial': "Historial de partidas",
+  'trivia.record': "Récord",
+  'trivia.precision': "Porcentaje de aciertos",
+  'trivia.partidas': "Partidas",
   'importar.titulo': "Importar Showdown",
   'importar.formato': "El formato contiene una línea inválida o no admitida.",
   'importar.cupo': "Pega entre uno y seis Pokémon.",
@@ -170,6 +183,19 @@ const es = {
 export type ClaveTexto = keyof typeof es;
 
 const en: Record<ClaveTexto, string> = {
+  'trivia.cat.evolucion': "Evolution",
+  'trivia.cat.habilidad': "Ability",
+  'trivia.cat.efectividad': "Matchup",
+  'trivia.cat.stats': "Stats",
+  'trivia.cat.pistas': "Clues",
+  'trivia.preguntaHabilidad': "Which is an ability of {nombre}?",
+  'trivia.preguntaStats': "What is the base {stat} of {nombre}?",
+  'trivia.preguntaEvolucion': "Which Pokémon directly evolves into {nombre}?",
+  'trivia.preguntaPistas': "Which Pokémon is {altura} m tall and weighs {peso} kg?",
+  'trivia.historial': "Round history",
+  'trivia.record': "Best score",
+  'trivia.precision': "Accuracy",
+  'trivia.partidas': "Rounds",
   'importar.titulo': "Import Showdown",
   'importar.formato': "The text contains an invalid or unsupported line.",
   'importar.cupo': "Paste between one and six Pokémon.",

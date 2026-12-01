@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, retry, shareReplay, throwError, timeout, timer } from 'rxjs';
+import { Observable, ReplaySubject, retry, share, throwError, timeout, timer } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -26,7 +26,7 @@ export class PokeApiService {
             ? timer(500)
             : throwError(() => error),
       }),
-      shareReplay({ bufferSize: 1, refCount: true }),
+      share({ connector: () => new ReplaySubject<T>(1), resetOnComplete: false, resetOnRefCountZero: () => timer(0) }),
     );
     this.cache.set(ruta, peticion);
     if (this.cache.size > 180) {

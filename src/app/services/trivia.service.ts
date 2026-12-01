@@ -1,5 +1,7 @@
+import { idDeReferencia, NodoEvolucion } from '../models/poke-api.model';
+import { PokemonItem } from '../models/pokemon.model';
 import { Injectable } from '@angular/core';
-import { Observable, forkJoin, of } from 'rxjs';
+import { Observable, catchError, forkJoin, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
@@ -9,7 +11,6 @@ import {
   DIFICULTADES,
   Dificultad,
   FIN_GENERACION,
-  PREGUNTAS_POR_RONDA,
   Pregunta,
   ROMANOS,
 } from '../models/trivia.model';
@@ -36,12 +37,17 @@ export class TriviaService {
     ]).pipe(map(() => undefined));
   }
 
-  categoriaAlAzar(): Categoria {
-    return this.alAzar(CATEGORIAS);
+  categoriaAlAzar(dificultad: Dificultad): Categoria {
+    return this.alAzar(CATEGORIAS[dificultad]);
   }
 
   generar(categoria: Categoria, dificultad: Dificultad): Observable<Pregunta> {
     const config = DIFICULTADES[dificultad];
+    if (categoria === 'habilidad') return this.preguntaHabilidad(config);
+    if (categoria === 'efectividad') return this.preguntaEficacia(config, 'efectividad');
+    if (categoria === 'stats') return this.preguntaEstadistica(config);
+    if (categoria === 'evolucion') return this.preguntaEvolucion(config);
+    if (categoria === 'pistas') return this.preguntaPistas(config);
     if (categoria === 'silueta') {
       return this.preguntaSilueta(config);
     }
@@ -50,11 +56,6 @@ export class TriviaService {
     }
     // Tipos: mitad de las veces "tipo de un Pokémon", mitad "qué es súper eficaz"
     return Math.random() < 0.5 ? this.preguntaTipoPokemon(config) : this.preguntaEficacia(config);
-  }
-
-  // Fichas que se ganan al terminar la ronda: solo con todas correctas
-  recompensa(dificultad: Dificultad, aciertos: number): number {
-    return aciertos === PREGUNTAS_POR_RONDA ? DIFICULTADES[dificultad].recompensa : 0;
   }
 
   generacionDe(id: number): number {
@@ -110,7 +111,7 @@ export class TriviaService {
     );
   }
 
-  private preguntaEficacia(config: ConfigDificultad): Observable<Pregunta> {
+  private preguntaEficacia(config: ConfigDificultad, categoria: Categoria = 'tipos'): Observable<Pregunta> {
     const defensor = this.alAzar(TIPOS);
     const fuertes = TIPOS.filter((t) => this.tiposService.multiplicador(t, [defensor]) > 1);
     const resto = TIPOS.filter((t) => this.tiposService.multiplicador(t, [defensor]) <= 1);
@@ -118,7 +119,7 @@ export class TriviaService {
     const opciones = this.mezclar([correcto, ...this.variosAlAzar(resto, config.opciones - 1)]);
 
     return of({
-      categoria: 'tipos',
+      categoria,
       enunciado: this.idioma
         .t('trivia.preguntaEficacia')
         .replace('{tipo}', this.nombres.tipo(defensor)),
@@ -151,6 +152,91 @@ export class TriviaService {
         };
       })
     );
+  }
+
+  private muestra(config: ConfigDificultad): Observable<PokemonItem[]> {
+    return this.pokemonService.getTodos().pipe(
+      map((todos) => this.variosAlAzar(todos.filter((p) => p.id <= config.maxId), config.opciones)),
+    );
+  }
+
+  private preguntaHabilidad(config: ConfigDificultad): Observable<Pregunta> {
+    return this.muestra(config).pipe(switchMap((elegidos) =>
+      forkJoin(elegidos.map((p) => this.pokemonService.getDetalle(p.id)))),
+      switchMap(([p, ...otros]) => {
+        const correctas = p.habilidades.map((h) => h.clave);
+        const incorrectas = [...new Set(otros.flatMap((otro) => otro.habilidades.map((h) => h.clave)))]
+          .filter((clave) => !correctas.includes(clave));
+        if (!correctas.length || incorrectas.length < config.opciones - 1) return this.preguntaEstadistica(config);
+        const correcta = this.alAzar(correctas);
+        const claves = [correcta, ...this.variosAlAzar(incorrectas, config.opciones - 1)];
+        return forkJoin(claves.map((clave) => this.pokemonService.getNombre('ability', clave).pipe(
+          map((r) => r.names.find((n) => n.language.name === this.idioma.idioma)?.name ??
+            r.names.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave)),
+          catchError(() => of(this.nombres.formatear(clave))),
+        ))).pipe(map((nombres) => this.opciones('habilidad',
+          this.idioma.t('trivia.preguntaHabilidad').replace('{nombre}', this.nombres.formatear(p.name)),
+          nombres[0], nombres.slice(1), p.imagen)));
+      }),
+    );
+  }
+
+  private preguntaEstadistica(config: ConfigDificultad): Observable<Pregunta> {
+    return this.muestra(config).pipe(
+      switchMap(([p]) => this.pokemonService.getDetalle(p.id)),
+      map((p) => {
+        const stat = this.alAzar(p.stats);
+        return this.opciones('stats', this.idioma.t('trivia.preguntaStats')
+          .replace('{nombre}', this.nombres.formatear(p.name)).replace('{stat}', this.idioma.t('stat.' + stat.clave)),
+        String(stat.valor), Array.from({ length: config.opciones - 1 }, (_, i) => String(stat.valor + (i + 1) * 10)), p.imagen);
+      }),
+    );
+  }
+
+  private preguntaEvolucion(config: ConfigDificultad): Observable<Pregunta> {
+    return this.pokemonService.getTodos().pipe(
+      switchMap((todos) => {
+        const pool = todos.filter((p) => p.id <= config.maxId);
+        const elegido = this.alAzar(pool);
+        return this.pokemonService.getEspecie(elegido.name).pipe(switchMap((e) => {
+          const url = e.evolution_chain?.url;
+          if (!url) return this.preguntaEstadistica(config);
+          return this.pokemonService.getEvolucion(idDeReferencia({ name: '', url })).pipe(switchMap((cadena) => {
+            const pares = this.evoluciones(cadena);
+            if (!pares.length) return this.preguntaEstadistica(config);
+            const [anterior, siguiente] = this.alAzar(pares);
+            const relacionadas = new Set(pares.flat());
+            const distractores = this.variosAlAzar(pool.filter((p) => !relacionadas.has(p.name)), config.opciones - 1);
+            return of(this.opciones('evolucion', this.idioma.t('trivia.preguntaEvolucion')
+              .replace('{nombre}', this.nombres.formatear(siguiente)), this.nombres.formatear(anterior),
+            distractores.map((p) => this.nombres.formatear(p.name))));
+          }));
+        }));
+      }),
+    );
+  }
+
+  private evoluciones(nodo: NodoEvolucion): [string, string][] {
+    return nodo.evolves_to.flatMap((hijo) => [
+      [nodo.species.name, hijo.species.name] as [string, string], ...this.evoluciones(hijo),
+    ]);
+  }
+
+  private preguntaPistas(config: ConfigDificultad): Observable<Pregunta> {
+    return this.muestra(config).pipe(
+      switchMap((lista) => forkJoin(lista.map((p) => this.pokemonService.getDetalle(p.id)))),
+      switchMap(([p, ...otros]) => {
+        if (otros.some((o) => o.altura === p.altura && o.peso === p.peso)) return this.preguntaEstadistica(config);
+        return of(this.opciones('pistas', this.idioma.t('trivia.preguntaPistas')
+          .replace('{altura}', String(p.altura)).replace('{peso}', String(p.peso)),
+        this.nombres.formatear(p.name), otros.map((o) => this.nombres.formatear(o.name))));
+      }),
+    );
+  }
+
+  private opciones(categoria: Categoria, enunciado: string, correcta: string, otras: string[], imagen?: string): Pregunta {
+    const opciones = this.mezclar([...new Set([correcta, ...otras])]);
+    return { categoria, enunciado, opciones, correcta: opciones.indexOf(correcta), silueta: false, imagen };
   }
 
   // ---------- Ayudantes ----------

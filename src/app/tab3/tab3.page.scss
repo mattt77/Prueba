@@ -14,19 +14,13 @@
 .ruleta {
   position: relative; width: 220px; height: 220px; border-radius: 50%;
   border: 6px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  /* 3 sectores de 120°, uno por categoría */
-  background: conic-gradient(
-    var(--ion-color-danger) 0deg 120deg,
-    var(--ion-color-primary) 120deg 240deg,
-    var(--ion-color-warning) 240deg 360deg
-  );
   transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .etiqueta {
   position: absolute; top: 50%; left: 50%; width: 100px;
   margin: -10px 0 0 -50px; text-align: center;
-  color: #fff; font-weight: 700; font-size: 14px;
+  color: #fff; font-weight: 700; font-size: 12px;
 }
 
 .imagen {
@@ -37,3 +31,4 @@
 
 .enunciado { text-align: center; font-size: 18px; }
 .puntaje { font-size: 48px; font-weight: 700; }
+.historial { margin-top: 1.25rem; }

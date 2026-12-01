@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable, from, mergeMap, toArray } from 'rxjs';
-import { map, shareReplay, tap } from 'rxjs/operators';
+import { Observable, from, mergeMap, ReplaySubject, timer, toArray } from 'rxjs';
+import { map, share, tap } from 'rxjs/operators';
 import { PokeApiService } from './poke-api.service';
 import { RespuestaTipo, idDeReferencia } from '../models/poke-api.model';
 
@@ -34,7 +34,7 @@ export class TiposService {
       ), 4),
       toArray(),
       map(() => undefined),
-      shareReplay({ bufferSize: 1, refCount: true }),
+      share({ connector: () => new ReplaySubject<void>(1), resetOnComplete: false, resetOnRefCountZero: () => timer(0) }),
     );
   }
 
