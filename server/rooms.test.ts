@@ -51,6 +51,11 @@ test('autoriza participantes, rechaza acciones obsoletas y permite retomar una s
     const terminal = await (await peticion(sala + '/action', { solicitud: nuevo.batalla?.solicitud, comando: 'forfeit' },
       primero.token)).json() as SalaEstado;
     assert.equal(terminal.batalla?.ganador, 'P2');
+    assert.match(terminal.resultado?.id ?? '', /^[a-f0-9]{32}$/);
+    assert.ok(terminal.resultado?.fecha);
+    const resultadoRival = await (await peticion(sala, undefined, segundo.token)).json() as SalaEstado;
+    assert.deepEqual(resultadoRival.resultado, terminal.resultado);
+    assert.equal(resultadoRival.batalla?.ganador, 'P2');
   } finally {
     servidor.close();
     await once(servidor, 'close');

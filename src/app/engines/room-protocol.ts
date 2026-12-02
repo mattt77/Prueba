@@ -5,6 +5,7 @@ export interface SalaEstado {
   formato: string;
   lado: 'p1' | 'p2';
   batalla: EstadoBatalla | null;
+  resultado?: { id: string; fecha: number };
 }
 
 export interface EntradaSala {

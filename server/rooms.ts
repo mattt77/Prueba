@@ -6,7 +6,15 @@ import type { SalaEstado } from '../src/app/engines/room-protocol';
 
 type Lado = 'p1' | 'p2';
 interface Jugador { token: string; equipo: string }
-interface Sala { codigo: string; formato: string; p1: Jugador; p2?: Jugador; motor?: MotorBatalla; actividad: number }
+interface Sala {
+  codigo: string;
+  formato: string;
+  p1: Jugador;
+  p2?: Jugador;
+  motor?: MotorBatalla;
+  actividad: number;
+  resultado?: SalaEstado['resultado'];
+}
 
 const CADUCA = 45 * 60_000;
 const MAX_SALAS = 64;
@@ -47,7 +55,9 @@ function crearJugador(texto: unknown, formato: string): Jugador {
 }
 
 function estado(sala: Sala, lado: Lado): SalaEstado {
-  return { codigo: sala.codigo, formato: sala.formato, lado, batalla: sala.motor?.estado(lado, true) ?? null };
+  const batalla = sala.motor?.estado(lado, true) ?? null;
+  if (batalla?.terminado) sala.resultado ??= { id: randomBytes(16).toString('hex'), fecha: Date.now() };
+  return { codigo: sala.codigo, formato: sala.formato, lado, batalla, resultado: sala.resultado };
 }
 
 export function crearServidor(origins: string[]) {

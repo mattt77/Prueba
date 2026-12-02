@@ -2,6 +2,7 @@
 <ion-content>
   <main class="ultimate-workbench">
     @if (error()) { <p class="workbench-error" role="alert">{{ error() | t }}</p> }
+    @if (errorHistorial()) { <p role="status">{{ 'rooms.historyError' | t }}</p> }
     @if (!conexion()) { <p role="status">{{ 'rooms.reconnecting' | t }}</p> }
     @if (sala(); as s) {
       <h1>{{ 'rooms.code' | t }} <code>{{ s.codigo }}</code></h1>
@@ -73,6 +74,17 @@
         <button type="button" [disabled]="ocupado() || !equipo.trim()" (click)="entrar(false)">{{ 'rooms.create' | t }}</button>
         <button type="button" [disabled]="ocupado() || !equipo.trim() || !codigo.trim()" (click)="entrar(true)">{{ 'rooms.join' | t }}</button>
       </div>
+      @if (historial().length) {
+        <section class="workbench-card" [attr.aria-label]="'rooms.history' | t">
+          <h2>{{ 'rooms.history' | t }}</h2>
+          <ul>
+            @for (partida of historial(); track partida.id + partida.lado) {
+              <li>{{ ('battle.' + partida.resultado) | t }} · {{ partida.formato }} ·
+                {{ 'battle.turn' | t }} {{ partida.turnos }} · {{ partida.fecha | date:'yyyy-MM-dd HH:mm' }}</li>
+            }
+          </ul>
+        </section>
+      }
     }
   </main>
 </ion-content>

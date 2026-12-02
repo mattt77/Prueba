@@ -1,4 +1,5 @@
 import { Component, OnDestroy, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { FORMATOS, EstadoBatalla } from '../engines/battle-protocol';
@@ -6,13 +7,14 @@ import type { EntradaSala, SalaEstado } from '../engines/room-protocol';
 import { TraducirPipe } from '../pipes/traducir.pipe';
 import { EquipoService } from '../services/equipo.service';
 import { ShowdownService } from '../services/showdown.service';
+import { ReplayStore, ResultadoSala } from '../core/replay-store';
 
 const SESION = 'pokedex-room';
 interface Sesion { servidor: string; codigo: string; token: string }
 
 @Component({
   selector: 'app-rooms',
-  imports: [FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, TraducirPipe],
+  imports: [DatePipe, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, TraducirPipe],
   templateUrl: './rooms.page.html',
 })
 export class RoomsPage implements OnDestroy {
@@ -21,6 +23,8 @@ export class RoomsPage implements OnDestroy {
   readonly error = signal('');
   readonly ocupado = signal(false);
   readonly conexion = signal(true);
+  readonly historial = signal<ResultadoSala[]>([]);
+  readonly errorHistorial = signal(false);
   readonly elecciones: Record<number, string> = {};
   equipos: ReturnType<EquipoService['listar']> = [];
   servidor = 'http://127.0.0.1:8787';
@@ -32,10 +36,11 @@ export class RoomsPage implements OnDestroy {
   private consulta?: AbortController;
   private activo = false;
 
-  constructor(private equipoService: EquipoService, private showdown: ShowdownService) {}
+  constructor(private equipoService: EquipoService, private showdown: ShowdownService, private replays: ReplayStore) {}
 
   ionViewWillEnter() {
     this.activo = true;
+    void this.leerHistorial();
     this.equipos = this.equipoService.listar().filter((e) => e.miembros.length);
     try {
       const texto = sessionStorage.getItem(SESION);
@@ -124,6 +129,19 @@ export class RoomsPage implements OnDestroy {
     }
     this.conexion.set(true);
     this.sala.set(sala);
+    const b = sala.batalla;
+    if (b?.terminado && sala.resultado) {
+      const resultado = !b.ganador ? 'draw' : b.ganador.toLowerCase() === sala.lado ? 'victory' : 'defeat';
+      void this.replays.guardarSala({ ...sala.resultado, formato: sala.formato, lado: sala.lado, resultado, turnos: b.turno })
+        .then(() => this.leerHistorial()).catch(() => this.errorHistorial.set(true));
+    }
+  }
+
+  private async leerHistorial() {
+    try {
+      this.historial.set(await this.replays.listarSalas());
+      this.errorHistorial.set(false);
+    } catch { this.errorHistorial.set(true); }
   }
 
   private programar() {

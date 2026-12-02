@@ -107,6 +107,8 @@ const textos: Record<string, [string, string]> = {
   'rooms.waitAction': ["Esperando la acción del rival.", "Waiting for the opponent’s action."],
   'rooms.reconnecting': ["Conexión interrumpida. Reintentando.", "Connection interrupted. Retrying."],
   'rooms.clearSession': ["Cerrar sesión local de la sala", "Clear local room session"],
+  'rooms.history': ['Resultados de salas privadas', 'Private room results'],
+  'rooms.historyError': ['No se pudo guardar o leer el historial de salas.', 'The private room history could not be saved or loaded.'],
   'rooms.requestError': ["La solicitud no es válida.", "Invalid request."],
   'rooms.originError': ["El servidor no permite este origen web.", "This server does not allow the web origin."],
   'rooms.limit': ["El servidor alcanzó un límite de uso.", "The server reached a usage limit."],

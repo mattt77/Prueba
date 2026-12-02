@@ -309,6 +309,16 @@ test('dos navegadores completan un turno de sala y retoman tras recargar', async
     await expect(primero.getByText('Turno 2', { exact: true })).toBeVisible();
     await segundo.getByRole('button', { name: 'Rendirse' }).click();
     await expect(primero.getByRole('status').filter({ hasText: 'Victoria' })).toBeVisible();
+    await primero.reload();
+    await expect(primero.getByRole('status').filter({ hasText: 'Victoria' })).toBeVisible();
+    const cerrar = 'Cerrar sesión local de la sala';
+    await primero.getByRole('button', { name: cerrar }).click();
+    await segundo.getByRole('button', { name: cerrar }).click();
+    const historial = 'Resultados de salas privadas';
+    const ganado = primero.getByRole('region', { name: historial }).getByRole('listitem');
+    const perdido = segundo.getByRole('region', { name: historial }).getByRole('listitem');
+    await expect(ganado).toHaveText([/Victoria · gen9customgame/]);
+    await expect(perdido).toHaveText([/Derrota · gen9customgame/]);
   } finally {
     await a.close();
     await b.close();
