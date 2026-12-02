@@ -6,40 +6,39 @@ Rama `feature/pokedex-ultimate-v2` de `mattt77/Prueba`. La versión estable est�
 |---|---|---|
 | Auditoría, fuentes y entornos | Implementada | Matriz en [auditoría inicial](auditoria-v2.md). Angular reemplaza los archivos por configuración y las URLs se comparten |
 | Validación al guardar | Parcial | Cupo, IDs, naturalezas, género estructural, nivel, EV, IV, movimientos duplicados, Tera y saldo. Compatibilidad de especie, habilidad, objeto y movimiento por formato en el validador de Battle Lab |
-| Showdown individual | Probada parcialmente | Conserva amistad, Dynamax Level, Gigantamax y Tera Stellar. Faltan catálogo exhaustivo de alias, varias peculiaridades históricas, encabezados e importación múltiple |
+| Showdown individual y múltiple | Probada parcialmente | Atributos legados, encabezados, vista previa, importación múltiple transaccional y deduplicación. Faltan alias específicos de algunas formas |
 | CI web y Android | Implementada | Flujos declarados. Su ejecución remota queda pendiente al publicar la rama |
-| Caché IndexedDB | Probada | Catálogo reutiliza su índice al bloquear el acceso a PokéAPI en Playwright. Sin precarga de generaciones ni copia de imágenes |
-| Copias de seguridad | Probada parcialmente | JSON con SHA-256, límite de archivo, vista previa y restauración selectiva con confirmación. Faltan modo combinar y repeticiones en el JSON |
-| Navegación y lazy loading | Probada | Cinco accesos, trivia vía Más y rutas históricas. Faltan carril lateral de escritorio y buscador global |
+| PWA, caché y paquetes offline | Probada | Recarga en modo offline real, paquetes de generación, entradas competitivas, cancelación y limpieza. Las ilustraciones remotas dependen de la caché del navegador |
+| Copias de seguridad | Probada parcialmente | JSON con SHA-256, límite de archivo, vista previa y restauración selectiva con confirmación. Incluye modo combinar sin sobrescribir conflictos. Las repeticiones tienen exportación JSON propia |
+| Navegación y lazy loading | Probada | Cinco accesos, trivia vía Más y rutas históricas. También hay búsqueda global con resultados agrupados, enlaces internos e historial local. Falta carril lateral de escritorio |
 | Árbol evolutivo | Parcial | Árbol clicable, imágenes y requisitos devueltos por la API. El endpoint puede omitir métodos o condiciones de ciertos juegos |
 | Formas especiales | Parcial | Comparador dentro de la ficha con estadísticas, tipos, peso, altura y habilidades. Faltan filtro transversal por clase y condiciones específicas por formato |
 | Enciclopedia de movimientos, habilidades y objetos | Parcial | Consulta por nombre inglés/ID, atributos PokéAPI y traducción disponible. Faltan historial de cambios, métodos y enlaces desde todas las pantallas |
 | Enciclopedia de formatos | Parcial | Reglas y prohibiciones directas del motor; no expande todas las cláusulas heredadas |
-| Constructor y selección de formato | Parcial | Formato persistente por equipo y acceso a Battle Lab. Faltan etiquetas, plantillas, notas, historial y exportación gráfica/QR |
+| Constructor y selección de formato | Parcial | Formato persistente por equipo y acceso a Battle Lab. Incluye etiquetas, plantillas a partir de equipos guardados, notas, historial y QR/PNG |
 | Legalidad por formato | Probada | TeamValidator de Showdown acepta un set permitido y detecta Mewtwo prohibido en OU. El diagnóstico original del motor se conserva en inglés |
-| Recomendaciones de composición | Parcial | Comparación defensiva, resistencia, exposición, pesos y bloqueos. Evalúa una muestra acotada y conserva el equipo. Faltan fases ofensivas, metajuego y sets recomendados |
-| Amenazas competitivas | Pendiente | Modelar rivales configurables y enfrentamientos calculados con daño y velocidad; la exposición por tipo existente sirve como insumo |
-| Daño y efectos de campo | Probada parcialmente | Hasta cuatro movimientos, generaciones 1–9 y resultados del motor. EV/IV se heredan del equipo; faltan edición completa en la calculadora y más modificadores |
-| Comparador de velocidad y EV | Parcial | Gen 9, etapas, Pañuelo Elección, parálisis, Quick Feet y Viento Afín. Inversión mínima de Velocidad para superar en orden normal. Faltan clima, terreno, prioridad y optimización defensiva |
-| Objetos y naturalezas | Parcial | Entradas editables permiten repetir el cálculo. Falta vista comparativa simultánea y análisis de recuperación |
-| Equipos Random Battle | Implementada | Generador oficial Gen 9 carga texto para practicar en Custom Game. Faltan otras modalidades, persistir propuestas y semilla configurable |
-| Motor local de combate | Probado | Individual, turnos reales, cambios, PS, PP, estados y Tera según la solicitud del motor. Faltan dobles, selector de objetivo y controles explícitos para Mega/Z/Dynamax |
-| CPU | Parcial | Fácil elige al azar entre acciones disponibles. Normal pondera potencia, tipos y STAB; Difícil incorpora precisión. Faltan cambios estratégicos, hazards, respuestas rivales y escenarios |
-| Simulación por lotes | Probada parcialmente | Worker cancelable, 1–100 combates, métricas de resultados y conteo de inconclusos por límite de turnos. Faltan métricas por miembro y semilla |
-| Repeticiones | Probada parcialmente | Historial IndexedDB, reproducción/pausa y saltos entre estados. Límite de 20 combates y 200 estados. Faltan exportación, velocidad configurable y registro completo |
-| Interfaz de combate | Parcial | PS, nivel, estado, PP, turnos, clima, terreno y registro. Faltan sprites, animaciones narrativas y visualización avanzada de hazards |
-| Multijugador privado | Pendiente | Motor local funciona sin servidor; falta backend y UI con servidor autoritativo, sesiones, reconexión y pruebas |
-| Perfil y medallas | Probada parcialmente | Perfil local editable y medallas derivadas de equipos, trivia e historial disponible. No hay registro permanente de todos los eventos |
-| Personalización, tutorial y UX | Parcial | Se mantienen idioma y temas; se añade centro de configuración. Faltan tutorial guiado, sonido, vibración y opciones de densidad |
+| Recomendaciones de composición | Parcial | Comparación defensiva, resistencia, exposición, pesos y bloqueos. Evalúa una muestra acotada y conserva el equipo. Resume cobertura y roles de los movimientos guardados y permite guardar una copia con la propuesta. Falta ponderación por metajuego y disponibilidad de sets externos |
+| Amenazas competitivas | Implementada parcialmente | Rival configurable por el usuario con cálculo de daño y comparación de velocidad Gen 9 por miembro. Falta selección de amenazas basada en estadísticas del metajuego |
+| Daño y efectos de campo | Probada parcialmente | Hasta cuatro movimientos, generaciones 1–9 y resultados del motor. Edición de EV, IV, etapas de estadísticas y tipo Tera. Faltan casos de campo adicionales |
+| Comparador de velocidad y EV | Parcial | Gen 9, etapas, Pañuelo Elección, parálisis, Quick Feet y Viento Afín. Inversión mínima de Velocidad para superar en orden normal. Incluye habilidades de velocidad seleccionadas por clima y terreno, y un optimizador de EV defensivos. Falta modelar todos los efectos y comparar prioridad |
+| Objetos y naturalezas | Parcial | Vista simultánea con objeto y naturaleza alternativos del atacante. Falta comparación de recuperación y rol defensivo por objeto |
+| Equipos Random Battle | Implementada | Generador oficial Gen 7–9 carga texto para Custom Game, con semilla opcional y búsqueda por especie. Faltan generadores climáticos, monotipo y por rol |
+| Motor local de combate | Probado | Individual y dobles con selección de objetivos, turnos, cambios, control local de ambos lados y acciones especiales habilitadas por el motor. Se prueban Custom Game, legalidad OU y un turno de dobles |
+| CPU | Parcial | Fácil elige al azar entre acciones disponibles. Normal pondera potencia, tipos y STAB; Difícil incorpora precisión. La CPU de dobles usa la selección del motor. El entrenamiento individual admite PS, estados, clima, terreno, hazards, velocidad y PP del primer movimiento. Faltan estrategias avanzadas y escenarios de dobles |
+| Simulación por lotes | Probada parcialmente | Worker cancelable, 1–100 combates, métricas de resultados y conteo de inconclusos por límite de turnos. Incluye promedios, porcentaje observado, daño recibido y debilitamientos agregados. Faltan métricas por miembro y semillas del lote |
+| Repeticiones | Probada parcialmente | Historial IndexedDB, reproducción/pausa y saltos entre estados. Límite de 20 combates y 200 estados. Incluye exportación JSON y tres velocidades. Falta exportar el protocolo completo del motor |
+| Interfaz de combate | Parcial | PS, nivel, estado, PP, turnos, clima, terreno y registro. Incluye arte normal o shiny de especies base y entrada visual. Faltan animaciones narrativas y visualización avanzada de hazards |
+| Multijugador privado | Probada | Backend autoritativo, tokens, vistas privadas, turnos, reconexión tras recarga y rendición. Probado con dos navegadores y servidor local; permanece pendiente un despliegue compartido |
+| Perfil y medallas | Probada | Perfil local editable, medallas con fecha y estadísticas de combate. La prueba de Preferences conserva las medallas al eliminar un equipo y reabrir la aplicación |
+| Personalización, tutorial y UX | Parcial | Se mantienen idioma y temas; se añade centro de configuración. Incluye guía navegable, sonidos y música sintetizados, vibración nativa opcional, acentos, texto grande y movimiento reducido. Falta bienvenida animada y un tutorial superpuesto |
 | Idiomas y accesibilidad | Parcial | Textos propios en español/inglés, controles nativos con etiquetas, progreso textual. Diagnósticos y resultados especializados conservan texto del proveedor |
 | Benchmarks y optimización | Parcial | Tamaños de bundles medidos. Faltan mediciones de memoria, batería, fluidez y Android |
 | Pruebas con Android físico y emulador | Pendiente | Requieren entorno Android de ejecución. La compilación nativa se reporta por separado |
 | APK, pruebas y documentación | Véase evidencia | [Registro de validación](cambios-v2.md) |
 
-## Punto de continuación
+## Pendientes y punto de continuación
 
-1. Completar coexistencia con formatos históricos y dobles. Extender `engines/battle-engine.ts`, `engines/battle-protocol.ts` y sus pruebas, empezando por dos activos y selección de objetivo usando las solicitudes reales del motor. Después ampliar Battle Lab y el campo de entrenamiento.
-2. Construir un adaptador de servidor para salas privadas independiente del worker local. El servidor debe conservar el estado autoritativo y entregar solamente el canal visible para cada participante. Añadir tests de acciones de otro turno, reconexión, abandono y límites antes de exponer un servidor.
-3. Extender el análisis defensivo en `engines/team-analysis.ts` con roles y amenazas configurables, usando comparaciones del motor de daño y fuentes identificadas. Ampliar el constructor en `tab2/` con importación múltiple y vista previa antes de persistir.
-4. Crear un inventario de descargas persistentes separado de la caché HTTP. Probar arranque web realmente sin red y lector Android en emulador.
-5. Repetir `npm ci && npm run lint && npm run typecheck && npm test -- --watch=false && npm run test:e2e && npm run build && npx cap sync android`. Para PokéAPI real ejecutar `POKEAPI_LIVE=1 npm run test:e2e`. Para Android usar JDK 21 y SDK 36, luego `cd android && bash ./gradlew assembleDebug`.
+1. Ampliar generadores y recomendaciones de metajuego después de identificar una fuente legítima, versiones y formatos. Partir de `engines/team-analysis.ts`, `engines/damage-engine.ts` y las opciones Random Battle del worker.
+2. Añadir persistencia de salas si el despliegue lo requiere. Usar `server/rooms.ts`, `server/rooms.test.ts` y la [configuración del servicio](multijugador.md). Las pruebas actuales cubren privacidad y reconexión en la misma instancia.
+3. Extender el inventario con recursos visuales offline, formas completas y paquetes competitivos. Mantener separadas la caché HTTP y las descargas que el usuario solicitó.
+4. Continuar con virtualización, métricas de memoria y batería y ejecución en Android con infraestructura disponible. Repetir `npm ci && npm run lint && npm run typecheck && npm test -- --watch=false && npm run test:server && npm run build`. Ejecutar `POKEAPI_LIVE=1 TEST_PWA=1 npm run test:e2e` y `npx cap sync android`. El SDK 36 y JDK 21 permiten generar el APK con `cd android && bash ./gradlew assembleDebug`.

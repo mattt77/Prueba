@@ -5,16 +5,21 @@ Los módulos de v1 conservan sus rutas. Las pantallas nuevas están en `src/app/
 | Subsistema | Implementación |
 |---|---|
 | Fuentes | `src/environments/fuentes.ts` y reemplazos Angular. PokéAPI y Sprites son los servicios externos de datos |
-| Cálculo | `damage-engine.ts` sincroniza los campos de los miembros con `@smogon/calc`. La importación se dispara al hacer un cálculo |
-| Combate | `battle-protocol.ts` describe comandos y respuestas tipados. `battle.worker.ts` aísla el estado en un Web Worker. `battle-engine.ts` usa @pkmn/sim y traduce las opciones de movimiento, cambio y Tera |
+| Cálculo | `damage-engine.ts` sincroniza los campos de los miembros con `@smogon/calc`. `damage.worker.ts` carga la biblioteca bajo demanda para el daño, las amenazas y la búsqueda de defensas |
+| Combate | `battle-protocol.ts` describe comandos y respuestas tipados. `battle.worker.ts` ejecuta en un Web Worker el mismo motor `battle-engine.ts` que usa el servidor de salas. El motor traduce los turnos de individuales y dobles de Pokémon Showdown |
+| Salas | `server/rooms.ts` conserva los combates activos en memoria, valida el token de cada jugador y expone una vista distinta por participante. `room-protocol.ts` define la interfaz HTTP. La página consulta el estado periódicamente durante la partida |
 | Enciclopedia | PokéAPI para movimientos, objetos y habilidades. El worker devuelve los datos de formato de Showdown |
-| Estado | Preferences conserva el esquema compatible de v1. El perfil es un campo opcional. Se valida el JSON antes de aplicar cambios |
+| Estado | Preferences conserva el esquema compatible de v1. Perfil, medallas, historial de consultas y preferencias visuales son campos opcionales. Se valida el JSON antes de aplicar cambios |
 | Caché y repeticiones | `pokedex-cache` conserva hasta 300 respuestas, con límite por respuesta y vigencia de 7 días. `pokedex-replays` almacena las repeticiones locales. Son bases independientes de equipos y saldo |
+| PWA y descargas | Angular Service Worker guarda la aplicación web compilada. `descargas-pokemon` usa IndexedDB para las generaciones y fichas competitivas guardadas explícitamente. La aplicación nativa usa el contenido web empaquetado |
 | Copias | JSON versionado, encabezado y SHA-256 del contenido. El digest detecta alteración accidental. No establece identidad o autenticidad del archivo |
+| Colección | Mantiene los equipos en Preferences. Importa Showdown con vista previa y control de saldo y exporta texto, QR y PNG. La lectura de QR de una imagen ocurre localmente |
 | Competitivo | Legalidad diferenciada de validación estructural y del análisis de resistencias. El formato persistido por equipo se aplica al abrir Battle Lab |
 
 ## Datos, privacidad y licencias
 
-La caché guarda respuestas públicas de PokéAPI. Equipos, saldos, perfiles y combates permanecen en el dispositivo. Los respaldos se descargan localmente mediante una acción explícita. Los motores se ejecutan en el navegador o WebView. No se configuró infraestructura de producción ni autenticación online.
+La caché guarda respuestas públicas de PokéAPI. Equipos, saldos, perfiles y repeticiones se guardan en el dispositivo. Al usar una sala, la aplicación envía el equipo elegido y las decisiones al servidor configurado. La sala tiene tokens privados y expira tras 45 minutos de inactividad. Los respaldos se descargan localmente mediante una acción explícita. El despliegue del servidor queda a cargo de quien hospede la aplicación.
 
 Dependencias de motor fijadas: [@pkmn/sim y @pkmn/randoms 0.11.0](https://github.com/pkmn/ps) y [@smogon/calc 0.12.0](https://github.com/smogon/damage-calc), con licencia MIT. El protocolo y las reglas proceden de Pokémon Showdown. PokéAPI abastece el catálogo y la enciclopedia. Se conservan los créditos originales del README.
+
+La app web usa Angular Service Worker 22.2.6. La colección usa [uqr 0.1.3](https://github.com/unjs/uqr) (MIT) y [jsQR 1.4.0](https://github.com/cozmo/jsQR) (Apache-2.0) para generar y leer códigos QR.

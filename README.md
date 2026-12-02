@@ -9,9 +9,9 @@ Proyecto final de Programación VI de **Mateo Sebastián Rojas Cáceres**. Aplic
 
 ## Expansión 2.0
 
-- **Battle Lab**. Combate individual local con equipos guardados o texto Showdown, tres heurísticas de CPU, validación por formato, generación Random Battle Gen 9, simulaciones por lotes y repeticiones.
-- **Herramientas**. Daño con @smogon/calc y comparación de velocidad Gen 9, con inversión mínima de EV para el objetivo seleccionado.
-- **Más**. Trivia, enciclopedia competitiva, análisis defensivo con candidatos, perfil del entrenador y configuración. Los respaldos JSON y las respuestas consultadas de PokéAPI permanecen en el dispositivo.
+- **Battle Lab**. Combates individuales y dobles desde equipos guardados o texto Showdown, tres niveles de CPU, juego local de dos personas, salas privadas, validación por formato, generación Random Battle de las generaciones 7–9, simulaciones por lotes y repeticiones.
+- **Herramientas**. Daño con @smogon/calc, comparación de velocidad Gen 9, inversión mínima de EV para el objetivo seleccionado y optimización de EV defensivos.
+- **Más**. Trivia, enciclopedia competitiva, análisis defensivo con candidatos, perfil del entrenador con medallas, búsqueda global, guía y configuración. Los respaldos JSON y las respuestas consultadas de PokéAPI permanecen en el dispositivo.
 - **Pokédex y equipos**. El árbol evolutivo muestra los requisitos devueltos por PokéAPI, la ficha compara formas y el editor permite guardar un formato competitivo.
 
 Guías de la rama: [estado y continuación](docs/estado-implementacion-v2.md), [arquitectura y licencias](docs/arquitectura-v2.md), [Battle Lab](docs/battle-lab.md) y [validaciones](docs/cambios-v2.md).
@@ -19,6 +19,18 @@ Guías de la rama: [estado y continuación](docs/estado-implementacion-v2.md), [
 | Battle Lab | Daño | Enciclopedia |
 | --- | --- | --- |
 | ![Combate local](docs/capturas-v2/battle-lab.png) | ![Rango de daño](docs/capturas-v2/calculadora.png) | ![Rayo en la enciclopedia](docs/capturas-v2/enciclopedia.png) |
+
+### Salas privadas, dobles y modo offline
+
+Battle Lab incluye dobles con selección de objetivos, dos jugadores en el mismo dispositivo y un campo de entrenamiento configurable. Ejecuta `npm run start:server` además de `npm start` para crear salas privadas en local. [Configurar el servidor](docs/multijugador.md).
+
+En Configuración puedes descargar generaciones. La enciclopedia puede guardar fichas competitivas individuales y la versión web de producción usa un Service Worker. [Usar sin conexión](docs/modo-offline.md).
+
+La colección Showdown permite importar varios equipos, previsualizar cambios y exportar texto, QR o una ficha PNG. Las herramientas competitivas incluyen selección manual de EV e IV, comparación de configuraciones y una estimación de amenazas para equipos guardados.
+
+| Descargas por generación | Sala privada |
+| --- | --- |
+| ![Pantalla de descargas](docs/capturas-v2/descargas.png) | ![Creación de una sala privada local](docs/capturas-v2/sala-privada.png) |
 
 ## Instalación y ejecución
 
@@ -29,7 +41,7 @@ npm ci
 npm start
 ```
 
-El servidor de desarrollo usa el puerto 4200 por defecto. Playwright utiliza el 8100. El navegador debe poder acceder a `pokeapi.co` y `raw.githubusercontent.com` para cargar los datos y las imágenes.
+El servidor de desarrollo usa el puerto 4200 por defecto. Puedes usar `ionic serve` si tienes Ionic CLI. Playwright utiliza el puerto 8100. El navegador debe poder acceder a `pokeapi.co` y `raw.githubusercontent.com` para cargar los datos y las imágenes.
 
 ### Producción y APK
 
@@ -50,9 +62,12 @@ En Windows usa `gradlew.bat assembleDebug`. El APK de depuración aparece en `an
 npm run lint
 npm run typecheck
 npm test -- --watch=false
+npm run test:server
 npx playwright install chromium
 npm run test:e2e
 ```
+
+Para incluir la prueba offline de producción, ejecuta primero `npm run build` y después `TEST_PWA=1 POKEAPI_LIVE=1 npm run test:e2e`.
 
 Playwright inicia el servidor Angular y usa respuestas pequeñas obtenidas de PokéAPI para hacer las pruebas reproducibles. Si ya tienes Chromium compatible instalado, puedes configurar `CHROMIUM_PATH` con la ruta del ejecutable. Los tests cubren navegación, filtros, ficha, tipos, idioma, tema, recuperación de errores, equipos y una ronda completa con fichas. Vitest verifica además los seis multiplicadores, límites competitivos, migración, recuperación y contabilidad de fichas.
 
@@ -75,12 +90,16 @@ src/app/
   tab2/                   Equipos y editor de equipo
   tab3/                   Trivia y progreso por dificultad
   components/             Explorador standalone y modales
+  features/               Pantallas de la expansión con carga diferida
+  engines/                Cálculo, análisis y protocolos competitivos
+  workers/                Ejecución de motores fuera del hilo de la UI
   models/                 Respuestas de PokéAPI y modelos de dominio
   services/               API, almacenamiento, nombres, tipos, equipos y trivia
   utils/                  Cálculos competitivos, formato Showdown y estilos de tipos
   i18n/                   Textos de UI en español e inglés
 src/theme/                Variables del tema
 e2e/                      Flujos Playwright y respuestas de prueba
+server/                   HTTP para salas privadas y pruebas del servidor
 android/                  Proyecto nativo Capacitor
 ```
 

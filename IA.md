@@ -111,3 +111,10 @@ Codex revisó el repositorio de destino `mattt77/Prueba`, ejecutó las pruebas b
 El trabajo asistido comprende navegación y rutas, integración de motores externos y worker, simulación, repeticiones, herramientas de daño y velocidad, análisis defensivo, enciclopedia, evoluciones, formas, perfil, respaldos, caché, CI y pruebas. Los diagnósticos de la etapa de verificación llevaron a separar el encabezado de victoria del anuncio accesible, quitar una dependencia de desarrollo con avisos, ajustar los selectores de prueba y ejecutar la integración de PokéAPI a través del proxy de la instancia.
 
 Las [pruebas y métricas](docs/cambios-v2.md) y el [estado de implementación](docs/estado-implementacion-v2.md) registran lo verificado y las funcionalidades pendientes. Las capturas nuevas proceden de Chromium. La imagen de la enciclopedia usa datos de PokéAPI obtenidos durante la prueba.
+
+
+## Continuación de la expansión 2.0
+
+Codex continuó la rama con un servidor de salas, dobles, control local, campo de entrenamiento, PWA, descargas explícitas, intercambio de equipos, herramientas competitivas y ajustes de accesibilidad. La continuación reutilizó el motor y las dependencias autorizadas del proyecto. Las señales sonoras se sintetizan en la app. No se incorporó música de terceros.
+
+Se amplió la cobertura para verificar la reconexión en dos sesiones independientes, el intercambio por imagen y la recarga sin conexión desde el build de producción. Durante las pruebas se corrigieron las vistas privadas del rival, la persistencia de los datos descargados y los selectores del listado de equipos. El [registro de validación](docs/cambios-v2.md) incluye las pruebas, la firma del APK y las comprobaciones pendientes.
