@@ -9,6 +9,7 @@ import type { GenerationNum } from '@smogon/calc';
 import type { PeticionCalculo, ResultadoCalculo } from '../engines/damage-protocol';
 import type { CampoCalculo, PokemonCalculo } from '../engines/damage-engine';
 import { TraducirPipe } from '../pipes/traducir.pipe';
+import { NaturalezaConEfectoPipe } from '../pipes/naturaleza-con-efecto.pipe';
 import { EquipoService } from '../services/equipo.service';
 import { especieShowdown } from '../utils/showdown';
 import { CLAVES_STATS, ClaveStat, Equipo, MiembroEquipo, Stats } from '../models/equipo.model';
@@ -27,7 +28,7 @@ function participante(): PokemonCalculo {
 
 @Component({
   selector: 'app-tools',
-  imports: [DatePipe, PercentPipe, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe],
+  imports: [DatePipe, PercentPipe, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe, NaturalezaConEfectoPipe],
   templateUrl: './tools.page.html',
 })
 export class ToolsPage implements OnInit, OnDestroy {

@@ -2,7 +2,7 @@
 
 Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 
-## Creados (70)
+## Creados (71)
 
 - `.github/workflows/android.yml`
 - `.github/workflows/quality.yml`
@@ -61,6 +61,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/features/trainer.page.ts`
 - `src/app/i18n/ultimate-v2.ts`
 - `src/app/models/logros.model.ts`
+- `src/app/pipes/naturaleza-con-efecto.pipe.ts`
 - `src/app/services/consultas.service.ts`
 - `src/app/services/descarga-generacion.service.ts`
 - `src/app/services/experiencia.service.ts`
@@ -75,7 +76,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/workers/damage.worker.ts`
 - `src/environments/fuentes.ts`
 
-## Modificados (48)
+## Modificados (50)
 
 - `IA.md`
 - `README.md`
@@ -108,6 +109,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/tab1/tab1.page.html`
 - `src/app/tab1/tab1.page.scss`
 - `src/app/tab1/tab1.page.ts`
+- `src/app/tab2/editor-equipo/editor-equipo.module.ts`
 - `src/app/tab2/editor-equipo/editor-equipo.page.html`
 - `src/app/tab2/editor-equipo/editor-equipo.page.ts`
 - `src/app/tab2/tab2.page.html`
@@ -117,6 +119,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/tabs/tabs-routing.module.ts`
 - `src/app/tabs/tabs.page.html`
 - `src/app/tabs/tabs.page.ts`
+- `src/app/utils/competitivo.spec.ts`
 - `src/app/utils/competitivo.ts`
 - `src/app/utils/showdown.ts`
 - `src/environments/environment.ci.ts`

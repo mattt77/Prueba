@@ -73,7 +73,7 @@
             <label>{{ 'miembro.naturaleza' | t }}
               <select [(ngModel)]="lado.naturaleza">
                 @for (n of naturalezas; track n) {
-                  <option [value]="n">{{ nombres.naturaleza(n) }}</option>
+                  <option [value]="n">{{ n | naturalezaConEfecto }}</option>
                 }
               </select>
             </label>
@@ -189,7 +189,7 @@
         <label>{{ 'miembro.objeto' | t }} <input [(ngModel)]="variante.objeto" maxlength="60" /></label>
         <label>{{ 'miembro.naturaleza' | t }}
           <select [(ngModel)]="variante.naturaleza">
-            @for (n of naturalezas; track n) { <option [value]="n">{{ nombres.naturaleza(n) }}</option> }
+            @for (n of naturalezas; track n) { <option [value]="n">{{ n | naturalezaConEfecto }}</option> }
           </select>
         </label>
       </section>

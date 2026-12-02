@@ -115,13 +115,15 @@
 
           <ion-item lines="none">
             <ion-select
+              class="naturaleza"
+              [interfaceOptions]="{ cssClass: 'selector-naturaleza' }"
               [label]="'miembro.naturaleza' | t"
               labelPlacement="stacked"
               [value]="miembro.naturaleza"
               (ionChange)="cambiarNaturaleza($event)"
             >
               @for (n of naturalezas; track n) {
-                <ion-select-option [value]="n">{{ nombres.naturaleza(n) }}</ion-select-option>
+                <ion-select-option [value]="n">{{ n | naturalezaConEfecto }}</ion-select-option>
               }
             </ion-select>
           </ion-item>

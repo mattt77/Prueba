@@ -69,3 +69,8 @@
 }
 
 .objeto-aviso { margin-inline: 1rem; }
+
+.naturaleza::part(text) {
+  white-space: normal;
+  text-overflow: clip;
+}

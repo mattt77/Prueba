@@ -10,14 +10,20 @@ export const NATURALEZAS = [
   'calm', 'gentle', 'sassy', 'careful', 'quirky',
 ];
 
+export function efectoNaturaleza(naturaleza: string): { sube: ClaveStat; baja: ClaveStat } | null {
+  const indice = NATURALEZAS.indexOf(naturaleza);
+  if (indice < 0) return null;
+  const sube = ORDEN[Math.floor(indice / ORDEN.length)];
+  const baja = ORDEN[indice % ORDEN.length];
+  return sube === baja ? null : { sube, baja };
+}
+
 export function estadisticaFinal(base: number, clave: ClaveStat, miembro: MiembroEquipo): number {
   if (clave === 'hp' && miembro.pokemonId === 292) return 1;
   const valor = Math.floor((2 * base + miembro.ivs[clave] + Math.floor(miembro.evs[clave] / 4)) * miembro.nivel / 100);
   if (clave === 'hp') return valor + miembro.nivel + 10;
-  const indice = NATURALEZAS.indexOf(miembro.naturaleza);
-  const sube = ORDEN[Math.floor(indice / ORDEN.length)];
-  const baja = ORDEN[indice % ORDEN.length];
-  const factor = sube === baja ? 100 : clave === sube ? 110 : clave === baja ? 90 : 100;
+  const efecto = efectoNaturaleza(miembro.naturaleza);
+  const factor = clave === efecto?.sube ? 110 : clave === efecto?.baja ? 90 : 100;
   return Math.floor((valor + 5) * factor / 100);
 }
 

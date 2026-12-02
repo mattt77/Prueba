@@ -121,6 +121,11 @@ test('crea, importa, persiste y elimina un equipo', async ({ page }) => {
   await page.locator('app-editor-equipo').getByText('Bulbasaur', { exact: true }).click();
   await expect(page.getByText('Estadísticas finales')).toBeVisible();
   const editor = page.locator('app-editor-miembro');
+  await editor.locator('ion-select.naturaleza').click();
+  await expect(page.getByRole('radio', { name: 'Fuerte · Sin cambios', exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Firme · +Ataque / −Ataque especial', exact: true }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(editor.locator('ion-select.naturaleza')).toHaveJSProperty('value', 'adamant');
   const equipado = editor.getByRole('button', { name: /^Objeto equipado/ });
   const buscarObjeto = editor.getByPlaceholder('Buscar objeto en español o inglés');
   await equipado.click();
@@ -132,6 +137,7 @@ test('crea, importa, persiste y elimina un equipo', async ({ page }) => {
   await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
   await page.locator('ion-button:has(ion-icon[name=share-outline])').click();
   await expect(exportado).toHaveValue(/Bulbasaur @ Leftovers/);
+  await expect(exportado).toHaveValue(/Adamant Nature/);
   await page.locator('ion-modal').getByRole('button', { name: 'Cerrar' }).click();
   await page.reload();
   await page.locator('app-editor-equipo').getByText('Bulbasaur', { exact: true }).click();

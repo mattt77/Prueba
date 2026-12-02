@@ -148,3 +148,13 @@ button:focus-visible, summary:focus-visible { outline: 3px solid currentColor; o
   from { transform: translateY(.3rem); opacity: .55; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+.selector-naturaleza .alert-radio-group .alert-radio-button {
+  height: auto;
+  min-height: 48px;
+}
+
+.selector-naturaleza .alert-radio-group .alert-radio-label {
+  white-space: normal;
+  padding-block: .5rem;
+}

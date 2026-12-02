@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { Dex } from '@pkmn/sim';
 import { MiembroEquipo } from '../models/equipo.model';
-import { estadisticaFinal, validarValores } from './competitivo';
+import { efectoNaturaleza, estadisticaFinal, NATURALEZAS, validarValores } from './competitivo';
 import { parsearShowdown } from './showdown';
 
 const set = [
@@ -15,6 +16,19 @@ function miembro(texto = set): MiembroEquipo {
 }
 
 describe('Estadísticas e importación competitiva', () => {
+  it('coincide con los efectos de las 25 naturalezas de Showdown', () => {
+    const claves = { atk: 'attack', def: 'defense', spe: 'speed', spa: 'special-attack', spd: 'special-defense', hp: 'hp' };
+    expect(NATURALEZAS).toHaveLength(25);
+    for (const clave of NATURALEZAS) {
+      const { plus, minus, exists } = Dex.natures.get(clave);
+      expect(exists).toBe(true);
+      expect(efectoNaturaleza(clave), clave).toEqual(plus && minus && plus !== minus
+        ? { sube: claves[plus], baja: claves[minus] }
+        : null);
+    }
+    expect(efectoNaturaleza('')).toBeNull();
+  });
+
   it('aplica nivel, naturaleza, EV e IV y la excepción de Shedinja', () => {
     const m = miembro();
     expect(estadisticaFinal(65, 'special-attack', m)).toBe(128);

@@ -50,12 +50,14 @@ import { SelectorPokemonComponent } from '../../components/selector-pokemon/sele
 import { EditorMiembroComponent } from '../../components/editor-miembro/editor-miembro.component';
 import { ExportarEquipoComponent } from '../../components/exportar-equipo/exportar-equipo.component';
 import { TraducirPipe } from '../../pipes/traducir.pipe';
+import { NaturalezaConEfectoPipe } from '../../pipes/naturaleza-con-efecto.pipe';
 
 @NgModule({
   imports: [
     CommonModule,
     EditorEquipoPageRoutingModule,
     TraducirPipe,
+    NaturalezaConEfectoPipe,
     IonAccordion,
     IonAccordionGroup,
     IonAvatar,

@@ -63,7 +63,13 @@ El editor ofrece un catálogo de 511 objetos con nombres de Showdown, traduccion
 
 Playwright verificó la búsqueda de Restos en ambos idiomas, la advertencia para Roca del Rey en Gen 9 OU, la selección persistente y la exportación Showdown antes y después de quitar el objeto.
 
-El APK actualizado se generó en `android/app/build/outputs/apk/debug/app-debug.apk`. Pesa 7.503.946 bytes y su SHA-256 es `d987ef8408ea5f9f31bbed7a0401c4e3eb2cf838cc8b231de5fdae77baa9ecb8`. Se verificaron la firma y la coincidencia de 68 archivos del paquete web, incluidos los bundles JavaScript y el manifiesto del Service Worker. La prueba interactiva de Android sigue pendiente.
+El APK de esta revisión pesaba 7.503.946 bytes y su SHA-256 era `d987ef8408ea5f9f31bbed7a0401c4e3eb2cf838cc8b231de5fdae77baa9ecb8`. Se verificaron la firma y la coincidencia de 68 archivos del paquete web, incluidos los bundles JavaScript y el manifiesto del Service Worker.
+
+## Efectos de las naturalezas
+
+El editor y las herramientas muestran qué estadística sube un 10 % y cuál baja un 10 %. Las cinco naturalezas neutras aparecen como «Sin cambios». Las etiquetas y el cálculo comparten las mismas reglas. Vitest contrastó las 25 naturalezas con Showdown y Playwright comprobó la selección de Firme y su exportación como Adamant.
+
+El APK actualizado está en `android/app/build/outputs/apk/debug/app-debug.apk`. Su SHA-256 es `bc7cecb4bd28dc5ea3d2c78629de2b3fe3d88cdef72e13a03f4f39e58b8fdf02`. Su firma y 70 archivos del paquete web se verificaron. La ejecución interactiva en Android sigue pendiente.
 
 ## Referencias
 
