@@ -1,4 +1,7 @@
+import { DescargaGeneracionService } from '../services/descarga-generacion.service';
+import { ConsultasService } from '../services/consultas.service';
 import { Component, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { firstValueFrom } from 'rxjs';
@@ -43,12 +46,24 @@ export class EncyclopediaPage {
   consulta = '';
   readonly ficha = signal<Ficha | undefined>(undefined);
   readonly regla = signal<FichaFormato | undefined>(undefined);
+  readonly mensajeDescarga = signal('');
   readonly ocupado = signal(false);
   readonly error = signal(false);
 
-  constructor(private api: PokeApiService, public nombres: NombresService, private idioma: IdiomaService) {}
+  constructor(private api: PokeApiService, public nombres: NombresService, private idioma: IdiomaService, private ruta: ActivatedRoute, private consultas: ConsultasService, private descarga: DescargaGeneracionService) {}
+
+  ionViewWillEnter() {
+    const clase = this.ruta.snapshot.queryParamMap.get('clase');
+    const consulta = this.ruta.snapshot.queryParamMap.get('consulta');
+    if ((clase === 'move' || clase === 'ability' || clase === 'item' || clase === 'format') && consulta) {
+      this.grupo = clase;
+      this.consulta = consulta;
+      void this.abrir(consulta);
+    }
+  }
 
   elegir() {
+    this.mensajeDescarga.set('');
     this.ficha.set(undefined);
     this.regla.set(undefined);
     this.error.set(false);
@@ -58,20 +73,37 @@ export class EncyclopediaPage {
   async abrir(valor = this.consulta) {
     if (this.ocupado()) return;
     this.ocupado.set(true);
+    this.mensajeDescarga.set('');
     this.ficha.set(undefined);
     this.regla.set(undefined);
     this.error.set(false);
     try {
       if (this.grupo === 'format') {
         if (!FORMATOS.some((f) => f.id === valor)) throw new Error();
-        this.regla.set(await this.leerFormato(valor));
+        const formato = await this.leerFormato(valor);
+        this.regla.set(formato);
+        this.consultas.registrar('format', valor, formato.nombre);
       } else {
         const slug = valor.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
           .replace(/[^0-9a-z]+/g, '-').replace(/^-|-$/g, '');
         if (!slug || slug.length > 80) throw new Error();
-        this.ficha.set(await firstValueFrom(this.api.get<Ficha>(`${this.grupo}/${encodeURIComponent(slug)}`)));
+        const clase = this.grupo;
+        const ficha = await firstValueFrom(this.api.get<Ficha>(`${clase}/${encodeURIComponent(slug)}`));
+        this.ficha.set(ficha);
+        this.consultas.registrar(clase, ficha.name, this.nombre(ficha));
       }
     } catch { this.error.set(true); }
+    finally { this.ocupado.set(false); }
+  }
+
+  async guardarOffline() {
+    const ficha = this.ficha();
+    if (!ficha || this.grupo === 'format' || this.ocupado()) return;
+    this.ocupado.set(true);
+    try {
+      await this.descarga.guardarEntrada(this.grupo, ficha.name, this.nombre(ficha), ficha);
+      this.mensajeDescarga.set('download.entrySaved');
+    } catch { this.mensajeDescarga.set('download.storage'); }
     finally { this.ocupado.set(false); }
   }
 

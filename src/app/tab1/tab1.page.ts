@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { TemaService } from '../services/tema.service';
 import { Subscription, catchError, forkJoin, from, map, mergeMap, of } from 'rxjs';
 import { TIPOS, TiposService } from '../services/tipos.service';
@@ -62,7 +63,8 @@ export class Tab1Page implements OnInit, OnDestroy {
     public tema: TemaService,
     private tiposService: TiposService,
     public nombres: NombresService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private ruta: ActivatedRoute
   ) {
     addIcons({ language });
   }
@@ -82,6 +84,16 @@ export class Tab1Page implements OnInit, OnDestroy {
       },
       error: () => undefined,
     }));
+  }
+
+  ionViewDidEnter() {
+    const params = this.ruta.snapshot.queryParamMap;
+    const ficha = Number(params.get('ficha'));
+    const nombre = params.get('nombre');
+    const tipo = params.get('tipo');
+    if (Number.isSafeInteger(ficha) && ficha > 0 && nombre && /^[a-z0-9-]{1,80}$/.test(nombre)) {
+      void this.abrirDetalle({ id: ficha, name: nombre, imagen: this.pokemonService.imagen(ficha) });
+    } else if (tipo && this.tipos.includes(tipo)) this.verTipo(tipo);
   }
 
   get visibles(): PokemonItem[] {

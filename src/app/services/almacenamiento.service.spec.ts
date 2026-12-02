@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AlmacenamientoService } from './almacenamiento.service';
 import { EquipoService } from './equipo.service';
 import { FichasService } from './fichas.service';
+import { LogrosService } from './logros.service';
 import { PokemonDetalle } from '../models/pokemon.model';
 
 const pokemon: PokemonDetalle = {
@@ -71,5 +72,28 @@ describe('Preferences, equipos y fichas', () => {
     await almacenamiento.cargar();
     expect(almacenamiento.consultar().idioma).toBe('es');
     expect((await Preferences.get({ key: 'pokedex-ultimate-v1-recuperacion' })).value).toBe('{corrupto');
+  });
+
+  it('conserva las medallas y el progreso al eliminar un equipo y reabrir la aplicación', async () => {
+    const almacenamiento = new AlmacenamientoService();
+    await almacenamiento.cargar();
+    const equipos = new EquipoService(almacenamiento);
+    const logros = new LogrosService(almacenamiento);
+
+    const equipo = equipos.crear('Bosque');
+    const fechaEquipo = almacenamiento.consultar().logros?.team;
+    expect(fechaEquipo).toEqual(expect.any(Number));
+    equipos.eliminar(equipo.id);
+    logros.registrarCombate('gen9ou', true, true);
+    logros.registrarCombate('gen8ou', false, false);
+    logros.registrarCombate('gen7ou', false, false);
+
+    const reabierto = new AlmacenamientoService();
+    await reabierto.cargar();
+    expect(reabierto.consultar()).toMatchObject({
+      equipos: [],
+      logros: { team: fechaEquipo, win: expect.any(Number), training: expect.any(Number), formats: expect.any(Number) },
+      combate: { disputados: 3, victorias: 1, formatos: ['gen9ou', 'gen8ou', 'gen7ou'] },
+    });
   });
 });

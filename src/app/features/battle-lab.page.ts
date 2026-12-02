@@ -1,9 +1,15 @@
+import { LogrosService } from '../services/logros.service';
+import { environment } from '../../environments/environment';
+import { descargarArchivo } from '../utils/descargar-archivo';
+import { quitarImagenRota } from '../utils/tipos';
+import { ExperienciaService } from '../services/experiencia.service';
 import { Replay, ReplayFrame, ReplayStore } from '../core/replay-store';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
-import { DificultadCPU, EstadoBatalla, LoteBatallas, FORMATOS, PeticionBatalla, RespuestaBatalla } from '../engines/battle-protocol';
+import { Combatiente, DificultadCPU, EstadoBatalla, EscenarioBatalla, LoteBatallas, esFormatoLibre, esGeneracionAleatoria, FORMATOS, PeticionBatalla, RespuestaBatalla } from '../engines/battle-protocol';
 import { TraducirPipe } from '../pipes/traducir.pipe';
 import { EquipoService } from '../services/equipo.service';
 import { IdiomaService } from '../services/idioma.service';
@@ -12,7 +18,7 @@ import { Equipo } from '../models/equipo.model';
 
 @Component({
   selector: 'app-battle-lab',
-  imports: [FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, TraducirPipe],
+  imports: [DecimalPipe, FormsModule, IonContent, IonHeader, IonToolbar, IonTitle, TraducirPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './battle-lab.page.html',
 })
@@ -20,6 +26,19 @@ export class BattleLabPage implements OnInit, OnDestroy {
   readonly formatos = FORMATOS;
   equipos: Equipo[] = [];
   formato: string = FORMATOS[0].id;
+  entrenamiento = false;
+  manual = false;
+  readonly esGeneracionAleatoria = esGeneracionAleatoria;
+  especieAleatoria = '';
+  semilla = '';
+  velocidad = 1;
+  readonly quitarImagenRota = quitarImagenRota;
+  readonly escenario: EscenarioBatalla = {
+    saludJugador: 100, saludRival: 100, estadoJugador: '', estadoRival: '',
+    clima: '', terreno: '', rocasJugador: false, rocasRival: false,
+    puasJugador: 0, puasRival: 0, velocidadJugador: 0, velocidadRival: 0, ppJugador: 100, ppRival: 100,
+  };
+  readonly elecciones: Record<number, string> = {};
   dificultad: DificultadCPU = 'normal';
   cantidad = 10;
   readonly lote = signal<LoteBatallas | null>(null);
@@ -41,7 +60,7 @@ export class BattleLabPage implements OnInit, OnDestroy {
   private worker?: Worker;
   private tiempo?: ReturnType<typeof setTimeout>;
 
-  constructor(private equipoService: EquipoService, private showdown: ShowdownService, public idioma: IdiomaService, private replays: ReplayStore, private ruta: ActivatedRoute) {}
+  constructor(private equipoService: EquipoService, private showdown: ShowdownService, public idioma: IdiomaService, private replays: ReplayStore, private ruta: ActivatedRoute, private experiencia: ExperienciaService, private logros: LogrosService) {}
 
   ngOnInit() { this.ionViewWillEnter(); void this.cargarHistorial(); }
   ionViewWillEnter() {
@@ -51,7 +70,7 @@ export class BattleLabPage implements OnInit, OnDestroy {
   }
 
   generar(lado: 'izquierda' | 'derecha') {
-    this.enviar({ tipo: 'random', lado });
+    this.enviar({ tipo: 'random', lado, formato: this.formato, especie: this.especieAleatoria, semilla: this.semilla });
   }
 
   cargar(id: string, lado: 'izquierda' | 'derecha') {
@@ -71,7 +90,8 @@ export class BattleLabPage implements OnInit, OnDestroy {
     this.fecha = Date.now();
     this.ultimoEvento = '';
     this.guardado = false;
-    this.enviar({ tipo: 'start', ...this.configuracion() });
+    this.enviar({ tipo: 'start', ...this.configuracion(), manual: this.manual,
+      escenario: this.entrenamiento && this.formato === 'gen9customgame' ? this.escenario : undefined });
   }
 
   simular() {
@@ -85,14 +105,26 @@ export class BattleLabPage implements OnInit, OnDestroy {
 
   validar() {
     this.validacion.set(null);
-    if (this.formato === 'gen9customgame') {
+    if (esFormatoLibre(this.formato)) {
       this.error.set('battle.validationCustom');
       return;
     }
     this.enviar({ tipo: 'validate', formato: this.formato, texto: this.izquierda });
   }
 
-  actuar(comando: string) { this.enviar({ tipo: 'action', comando }); }
+  combo(b: EstadoBatalla) {
+    const opciones = b.grupos.map((grupo) => {
+      if (grupo.acciones.length === 1) return grupo.acciones[0].comando;
+      return this.elecciones[grupo.posicion];
+    });
+    const cambios = opciones.filter((c) => c?.startsWith('switch '));
+    return opciones.every(Boolean) && new Set(cambios).size === cambios.length ? opciones.join(', ') : '';
+  }
+
+  actuar(comando: string) {
+    this.experiencia.indicar('action');
+    this.enviar({ tipo: 'action', comando });
+  }
 
   reiniciar() {
     this.ngOnDestroy();
@@ -128,7 +160,7 @@ export class BattleLabPage implements OnInit, OnDestroy {
     this.intervalo = setInterval(() => {
       this.posicion.update((i) => Math.min(i + 1, replay.frames.length - 1));
       if (this.posicion() >= replay.frames.length - 1) this.pausar();
-    }, 900);
+    }, 900 / this.velocidad);
   }
 
   private async cargarHistorial() {
@@ -137,19 +169,31 @@ export class BattleLabPage implements OnInit, OnDestroy {
 
   private registrar(estado: EstadoBatalla) {
     if (this.guardado) return;
-    const { turno, jugador, rival, clima, terreno } = estado;
+    const { turno, jugador, rival, activosJugador, activosRival, clima, terreno } = estado;
     const indice = this.ultimoEvento ? estado.eventos.lastIndexOf(this.ultimoEvento) : -1;
     const eventos = estado.eventos.slice(indice + 1);
     this.ultimoEvento = estado.eventos.at(-1) ?? '';
     if (this.frames.length >= 200) this.frames.splice(1, 1);
-    this.frames.push({ turno, jugador, rival, clima, terreno, eventos });
+    this.frames.push(estado.lado === 'p2'
+      ? { turno, jugador: rival, rival: jugador, activosJugador: activosRival, activosRival: activosJugador, clima, terreno, eventos }
+      : { turno, jugador, rival, activosJugador, activosRival, clima, terreno, eventos });
     if (!estado.terminado) return;
     this.guardado = true;
+    this.logros.registrarCombate(this.formato, estado.ganador === 'P1', this.entrenamiento && this.formato === 'gen9customgame');
     if (typeof crypto.randomUUID !== 'function') return;
     void this.replays.guardar({
       id: crypto.randomUUID(), fecha: this.fecha, duracion: Date.now() - this.fecha,
       formato: this.formato, ganador: estado.ganador, motor: '0.11.0', frames: this.frames,
     }).then(() => this.cargarHistorial()).catch(() => this.error.set('battle.replayError'));
+  }
+
+  ilustracion(p: Combatiente) {
+    if (!p.arte) return '';
+    return `${environment.spritesUrl}/other/official-artwork/${p.shiny ? 'shiny/' : ''}${p.arte}.png`;
+  }
+
+  exportarRepeticion(replay: Replay) {
+    descargarArchivo(JSON.stringify(replay, null, 2), 'pokedex-combate.json', 'application/json');
   }
 
   evento(linea: string): string {
@@ -189,6 +233,9 @@ export class BattleLabPage implements OnInit, OnDestroy {
           this.ocupado.set(false);
           if (data.tipo === 'random') this[data.lado] = data.texto;
           else if (data.tipo === 'state') {
+            if (this.batalla()?.solicitud !== data.estado.solicitud) {
+              for (const posicion of Object.keys(this.elecciones)) delete this.elecciones[+posicion];
+            }
             this.batalla.set(data.estado);
             this.registrar(data.estado);
           }

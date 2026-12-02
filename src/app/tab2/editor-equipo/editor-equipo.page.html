@@ -47,6 +47,31 @@
         </ion-button>
         <ion-button fill="outline" (click)="duplicar()">{{ 'editor.duplicar' | t }}</ion-button>
       </div>
+      <details class="ion-padding">
+        <summary>{{ 'collection.metadata' | t }}</summary>
+        <div class="ultimate-workbench">
+          <label>{{ 'collection.notes' | t }}
+            <textarea #nota [value]="equipo.notas ?? ''" maxlength="1000" rows="4"></textarea>
+          </label>
+          <label>{{ 'collection.tags' | t }}
+            <input #tags [value]="equipo.etiquetas?.join(', ') ?? ''" maxlength="220" />
+          </label>
+          <label class="workbench-toggle">
+            <input #plantilla type="checkbox" [checked]="equipo.plantilla ?? false" /> {{ 'collection.template' | t }}
+          </label>
+          <div class="workbench-actions"><button type="button" (click)="metadatos(nota.value, tags.value, plantilla.checked)">{{ 'comun.guardar' | t }}</button></div>
+          @if (equipo.historial?.length) {
+            <details>
+              <summary>{{ 'collection.changes' | t }}</summary>
+              <ol>
+                @for (c of equipo.historial; track $index) {
+                  <li>{{ c.fecha | date:'short' }} · {{ c.nombre }} · {{ c.integrantes.join(', ') }}</li>
+                }
+              </ol>
+            </details>
+          }
+        </div>
+      </details>
       <ion-list>
         <ion-reorder-group [disabled]="equipo.miembros.length < 2" (ionReorderEnd)="reordenar($event)">
         @for (m of equipo.miembros; track $index; let i = $index) {

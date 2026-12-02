@@ -5,6 +5,8 @@ export interface ReplayFrame {
   turno: number;
   jugador?: Combatiente;
   rival?: Combatiente;
+  activosJugador?: Combatiente[];
+  activosRival?: Combatiente[];
   clima: string;
   terreno: string;
   eventos: string[];

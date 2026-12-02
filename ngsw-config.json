@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "interfaz",
+      "installMode": "prefetch",
+      "resources": { "files": ["/index.html", "/main-*.js", "/*.css"] }
+    },
+    {
+      "name": "paginas-y-motores",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": { "files": ["/chunk-*.js", "/worker-*.js", "/assets/**", "/svg/**"] }
+    }
+  ]
+}

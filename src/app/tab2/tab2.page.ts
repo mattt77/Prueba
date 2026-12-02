@@ -13,6 +13,20 @@ import { IdiomaService } from '../services/idioma.service';
   standalone: false,
 })
 export class Tab2Page {
+  consulta = '';
+  compacta = false;
+  soloPlantillas = false;
+
+  get visibles() {
+    const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    const consulta = normalizar(this.consulta.trim());
+    return this.equipos.filter((e) => (!this.soloPlantillas || e.plantilla) &&
+      normalizar([e.nombre, e.formatoCompetitivo, ...(e.etiquetas ?? []), ...e.miembros.map((m) => m.name)]
+      .filter(Boolean).join(' ')).includes(consulta));
+  }
+
+  coleccion() { void this.navCtrl.navigateForward(['/tabs/collection']); }
+
   equipos: Equipo[] = [];
   maxMiembros = MAX_MIEMBROS;
 

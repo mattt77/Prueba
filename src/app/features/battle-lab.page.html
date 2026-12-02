@@ -1,15 +1,20 @@
 <ion-header><ion-toolbar color="danger"><ion-title>{{ 'battle.title' | t }}</ion-title></ion-toolbar></ion-header>
 <ion-content>
   <main class="ultimate-workbench">
-    <h1>{{ 'battle.local' | t }}</h1>
+    <h1>{{ 'battle.localAny' | t }}</h1>
     @if (error()) { <p class="workbench-error" role="alert">{{ error() | t }}</p> }
     @if (batalla(); as b) {
       <section class="battle-board" [attr.aria-label]="'battle.turn' | t">
-        <header>{{ 'battle.turn' | t }} {{ b.turno }}</header>
+        <header>{{ 'battle.turn' | t }} {{ b.turno }}
+          @if (manual && !b.terminado) { · {{ 'battle.activeSide' | t }} {{ b.lado?.toUpperCase() }} }
+        </header>
         <div class="workbench-grid">
-          @for (p of [b.jugador, b.rival]; track $index) {
+          @for (p of [...b.activosJugador, ...b.activosRival]; track $index) {
             @if (p) {
-              <article>
+              <article class="battle-combatant">
+                @if (ilustracion(p); as arte) {
+                  <img [src]="arte" width="84" height="84" alt="" (error)="quitarImagenRota($event)" />
+                }
                 <h2>{{ p.nombre }}</h2>
                 <p>{{ p.especie }} · Lv. {{ p.nivel }} @if (p.estado) { · {{ p.estado }} }</p>
                 <progress [max]="p.max" [value]="p.ps" [attr.aria-label]="p.nombre"></progress>
@@ -25,11 +30,29 @@
         <div role="status"><h2>{{ (b.ganador === 'P1' ? 'battle.victory' : b.ganador === 'P2' ? 'battle.defeat' : 'battle.draw') | t }}</h2></div>
         <button type="button" (click)="reiniciar()">{{ 'battle.reset' | t }}</button>
       } @else {
+        @if (b.grupos.length > 1) {
+          <div class="workbench-grid">
+            @for (grupo of b.grupos; track grupo.posicion) {
+              <label>{{ grupo.nombre }}
+                <select [(ngModel)]="elecciones[grupo.posicion]" [disabled]="ocupado() || grupo.acciones.length === 1"
+                  [attr.aria-label]="grupo.nombre">
+                  <option value="">{{ (grupo.acciones.length === 1 ? grupo.acciones[0].nombre : 'battle.selectAction') | t }}</option>
+                  @for (a of grupo.acciones; track a.comando) {
+                    <option [value]="a.comando">{{ (a.clase === 'switch' ? ('battle.switch' | t) + ' ' : '') + (a.nombre | t) }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <div class="workbench-actions">
+            <button type="button" [disabled]="ocupado() || !combo(b)" (click)="actuar(combo(b))">{{ 'battle.sendTurn' | t }}</button>
+          </div>
+        }
         <div class="workbench-actions">
           @for (accion of b.acciones; track accion.comando) {
             <button type="button" [disabled]="ocupado()" (click)="actuar(accion.comando)">
               @if (accion.clase === 'switch') { {{ 'battle.switch' | t }} }
-              {{ accion.nombre }} @if (accion.pp !== undefined) { · {{ accion.pp }}/{{ accion.maxpp }} PP }
+              {{ accion.nombre | t }} @if (accion.pp !== undefined) { · {{ accion.pp }}/{{ accion.maxpp }} PP }
             </button>
           }
           <button type="button" [disabled]="ocupado()" (click)="actuar('forfeit')">{{ 'battle.forfeit' | t }}</button>
@@ -58,7 +81,13 @@
                   <input #deslizador type="range" min="0" [max]="replay.frames.length - 1" [value]="posicion()"
                     (input)="posicion.set(deslizador.valueAsNumber)" />
                 </label>
+                <label>{{ 'battle.replaySpeed' | t }}
+                  <select [(ngModel)]="velocidad" (ngModelChange)="pausar()">
+                    <option [ngValue]="0.5">0.5×</option><option [ngValue]="1">1×</option><option [ngValue]="2">2×</option>
+                  </select>
+                </label>
                 <div class="workbench-actions">
+                  <button type="button" (click)="exportarRepeticion(replay)">{{ 'battle.replayExport' | t }}</button>
                   <button type="button" (click)="reproduciendo() ? pausar() : reproducir()">
                     {{ (reproduciendo() ? 'battle.pause' : 'battle.play') | t }}
                   </button>
@@ -83,10 +112,18 @@
           </select>
         </label>
       </div>
+      @if (esGeneracionAleatoria(formato)) {
+        <details>
+          <summary>{{ 'battle.randomOptions' | t }}</summary>
+          <label>{{ 'battle.aroundSpecies' | t }} <input [(ngModel)]="especieAleatoria" maxlength="60" /></label>
+          <label>{{ 'battle.seed' | t }} <input [(ngModel)]="semilla" maxlength="23" placeholder="1,2,3,4" /></label>
+          <p>{{ 'battle.randomNote' | t }}</p>
+        </details>
+      }
       <div class="workbench-grid">
         @for (lado of ['izquierda', 'derecha']; track $index) {
           <section class="workbench-card">
-            <h2>{{ ($first ? 'battle.player' : 'battle.cpu') | t }}</h2>
+            <h2>{{ ($first ? 'battle.player' : manual ? 'battle.player2' : 'battle.cpu') | t }}</h2>
             @if (equipos.length) {
               <label>{{ 'battle.saved' | t }}
                 <select #equipoSelector (change)="cargar(equipoSelector.value, $first ? 'izquierda' : 'derecha')">
@@ -95,7 +132,7 @@
                 </select>
               </label>
             }
-            @if (formato === 'gen9customgame') {
+            @if (esGeneracionAleatoria(formato)) {
               <div class="workbench-actions">
                 <button type="button" [disabled]="ocupado()" (click)="generar($first ? 'izquierda' : 'derecha')">
                   {{ 'battle.generate' | t }}
@@ -112,6 +149,55 @@
           </section>
         }
       </div>
+      <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="manual" /> {{ 'battle.hotseat' | t }}</label>
+      @if (formato === 'gen9customgame') {
+        <details>
+          <summary>{{ 'battle.training' | t }}</summary>
+          <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="entrenamiento" /> {{ 'battle.enableTraining' | t }}</label>
+          @if (entrenamiento) {
+            <div class="workbench-grid">
+              <label>{{ 'battle.playerHP' | t }} <input type="number" min="1" max="100" [(ngModel)]="escenario.saludJugador" /></label>
+              <label>{{ 'battle.rivalHP' | t }} <input type="number" min="1" max="100" [(ngModel)]="escenario.saludRival" /></label>
+              <label>{{ 'battle.playerStatus' | t }}
+                <select [(ngModel)]="escenario.estadoJugador">
+                  <option value="">{{ 'v2.none' | t }}</option>
+                  @for (e of ['brn', 'par', 'psn', 'tox', 'slp', 'frz']; track e) { <option [value]="e">{{ ('v2.' + e) | t }}</option> }
+                </select>
+              </label>
+              <label>{{ 'battle.rivalStatus' | t }}
+                <select [(ngModel)]="escenario.estadoRival">
+                  <option value="">{{ 'v2.none' | t }}</option>
+                  @for (e of ['brn', 'par', 'psn', 'tox', 'slp', 'frz']; track e) { <option [value]="e">{{ ('v2.' + e) | t }}</option> }
+                </select>
+              </label>
+              <label>{{ 'v2.weather' | t }}
+                <select [(ngModel)]="escenario.clima">
+                  <option value="">{{ 'v2.none' | t }}</option>
+                  <option value="sunnyday">{{ 'v2.Sun' | t }}</option><option value="raindance">{{ 'v2.Rain' | t }}</option>
+                  <option value="sandstorm">{{ 'v2.Sand' | t }}</option><option value="snowscape">{{ 'v2.Snow' | t }}</option>
+                </select>
+              </label>
+              <label>{{ 'v2.terrain' | t }}
+                <select [(ngModel)]="escenario.terreno">
+                  <option value="">{{ 'v2.none' | t }}</option>
+                  <option value="electricterrain">{{ 'v2.Electric' | t }}</option><option value="grassyterrain">{{ 'v2.Grassy' | t }}</option>
+                  <option value="mistyterrain">{{ 'v2.Misty' | t }}</option><option value="psychicterrain">{{ 'v2.Psychic' | t }}</option>
+                </select>
+              </label>
+            </div>
+            <div class="workbench-grid">
+              <label>{{ 'v2.spikes' | t }} · P1 <input type="number" min="0" max="3" [(ngModel)]="escenario.puasJugador" /></label>
+              <label>{{ 'v2.spikes' | t }} · P2 <input type="number" min="0" max="3" [(ngModel)]="escenario.puasRival" /></label>
+              <label>{{ 'stat.speed' | t }} (±6) · P1 <input type="number" min="-6" max="6" [(ngModel)]="escenario.velocidadJugador" /></label>
+              <label>{{ 'stat.speed' | t }} (±6) · P2 <input type="number" min="-6" max="6" [(ngModel)]="escenario.velocidadRival" /></label>
+              <label>{{ 'battle.firstPP' | t }} · P1 <input type="number" min="0" max="100" [(ngModel)]="escenario.ppJugador" /></label>
+              <label>{{ 'battle.firstPP' | t }} · P2 <input type="number" min="0" max="100" [(ngModel)]="escenario.ppRival" /></label>
+            </div>
+            <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="escenario.rocasJugador" /> {{ 'v2.rocks' | t }} · {{ 'battle.player' | t }}</label>
+            <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="escenario.rocasRival" /> {{ 'v2.rocks' | t }} · {{ 'battle.cpu' | t }}</label>
+          }
+        </details>
+      }
       <div class="workbench-actions">
         <button type="button" [disabled]="ocupado() || !izquierda.trim() || !derecha.trim()" (click)="empezar()">{{ 'battle.start' | t }}</button>
         <button type="button" [disabled]="ocupado() || !izquierda.trim()" (click)="validar()">{{ 'battle.validate' | t }}</button>
@@ -128,6 +214,10 @@
           <p role="status">{{ l.completados }}/{{ l.objetivo }}</p>
           <p>{{ 'battle.victory' | t }} {{ l.victorias }} · {{ 'battle.defeat' | t }} {{ l.derrotas }} ·
             {{ 'battle.draw' | t }} {{ l.empates }} · {{ 'battle.incomplete' | t }} {{ l.inconclusos }}</p>
+          <p>{{ 'battle.winObserved' | t }} {{ 100 * l.victorias / l.completados | number:'1.0-1' }}%</p>
+          <p>{{ 'battle.average' | t }} {{ l.turnos / l.completados | number:'1.0-1' }} · {{ l.milisegundos / l.completados | number:'1.0-1' }} ms</p>
+          <p>{{ 'battle.accumulated' | t }} · P1 {{ l.danoP1 }} / P2 {{ l.danoP2 }}</p>
+          <p>{{ 'battle.faints' | t }} · P1 {{ l.caidasP1 }} / P2 {{ l.caidasP2 }}</p>
         }
       </details>
       @if (validacion(); as problemas) {

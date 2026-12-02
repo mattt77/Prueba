@@ -1,0 +1,78 @@
+<ion-header><ion-toolbar color="danger"><ion-title>{{ 'rooms.title' | t }}</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="ultimate-workbench">
+    @if (error()) { <p class="workbench-error" role="alert">{{ error() | t }}</p> }
+    @if (!conexion()) { <p role="status">{{ 'rooms.reconnecting' | t }}</p> }
+    @if (sala(); as s) {
+      <h1>{{ 'rooms.code' | t }} <code>{{ s.codigo }}</code></h1>
+      @if (s.batalla; as b) {
+        <section class="battle-board">
+          <header>{{ 'battle.turn' | t }} {{ b.turno }}</header>
+          <div class="workbench-grid">
+            @for (p of b.activosJugador; track $index) {
+              <article><h2>{{ p.nombre }}</h2><progress [max]="p.max" [value]="p.ps" [attr.aria-label]="p.nombre"></progress>
+                <p>{{ p.ps }}/{{ p.max }} · {{ p.estado }}</p></article>
+            }
+            @for (p of b.activosRival; track $index) {
+              <article><h2>{{ p.nombre }}</h2><progress max="100" [value]="p.ps" [attr.aria-label]="p.nombre"></progress>
+                <p>{{ p.ps }}% · {{ p.estado }}</p></article>
+            }
+          </div>
+        </section>
+        @if (b.terminado) {
+          <p role="status">{{ (!b.ganador ? 'battle.draw' : b.ganador.toLowerCase() === s.lado ? 'battle.victory' : 'battle.defeat') | t }}</p>
+        } @else if (b.solicitud) {
+          <div class="workbench-grid">
+            @for (g of b.grupos; track g.posicion) {
+              <label>{{ g.nombre }}
+                <select [(ngModel)]="elecciones[g.posicion]" [disabled]="ocupado() || g.acciones.length < 2" [attr.aria-label]="g.nombre">
+                  <option value="">{{ (g.acciones.length === 1 ? g.acciones[0].nombre : 'battle.selectAction') | t }}</option>
+                  @for (a of g.acciones; track a.comando) { <option [value]="a.comando">{{ (a.nombre | t) }}{{ a.pp === undefined ? '' : ' · ' + a.pp + ' PP' }}</option> }
+                </select>
+              </label>
+            }
+          </div>
+          <div class="workbench-actions"><button type="button" [disabled]="ocupado() || !combo(b)"
+            (click)="actuar(combo(b), b.solicitud)">{{ 'battle.sendTurn' | t }}</button></div>
+        } @else {
+          <p role="status">{{ 'rooms.waitAction' | t }}</p>
+        }
+        @if (!b.terminado) {
+          <div class="workbench-actions"><button type="button" [disabled]="ocupado()" (click)="actuar('forfeit', b.solicitud)">{{ 'battle.forfeit' | t }}</button></div>
+        }
+        <details open>
+          <summary>{{ 'battle.log' | t }}</summary>
+          <ol class="battle-log">@for (linea of b.eventos; track $index) { <li>{{ this.linea(linea) }}</li> }</ol>
+        </details>
+      } @else {
+        <p role="status">{{ 'rooms.waitJoin' | t }}</p>
+      }
+      <div class="workbench-actions"><button type="button" [disabled]="ocupado()" (click)="salir()">{{ 'rooms.clearSession' | t }}</button></div>
+    } @else {
+      <h1>{{ 'rooms.title' | t }}</h1>
+      <p>{{ 'rooms.serverHelp' | t }}</p>
+      <label>{{ 'rooms.server' | t }} <input [(ngModel)]="servidor" type="url" maxlength="250" /></label>
+      <div class="workbench-grid">
+        <label>{{ 'battle.format' | t }}
+          <select [(ngModel)]="formato">
+            @for (f of formatos; track f.id) { <option [value]="f.id">{{ f.name }}</option> }
+          </select>
+        </label>
+        <label>{{ 'rooms.code' | t }} <input [(ngModel)]="codigo" maxlength="8" autocapitalize="characters" /></label>
+      </div>
+      @if (equipos.length) {
+        <label>{{ 'battle.saved' | t }}
+          <select #guardado (change)="cargar(guardado.value)">
+            <option value="">—</option>
+            @for (e of equipos; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+          </select>
+        </label>
+      }
+      <label>{{ 'battle.text' | t }} <textarea rows="8" maxlength="16000" [(ngModel)]="equipo"></textarea></label>
+      <div class="workbench-actions">
+        <button type="button" [disabled]="ocupado() || !equipo.trim()" (click)="entrar(false)">{{ 'rooms.create' | t }}</button>
+        <button type="button" [disabled]="ocupado() || !equipo.trim() || !codigo.trim()" (click)="entrar(true)">{{ 'rooms.join' | t }}</button>
+      </div>
+    }
+  </main>
+</ion-content>

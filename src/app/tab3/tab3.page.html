@@ -59,6 +59,10 @@
         </ion-text>
       }
 
+      <label class="workbench-toggle">
+        <input type="checkbox" [checked]="soloDescargas" (change)="soloDescargas = offline.checked" #offline [disabled]="cargando" />
+        {{ 'download.quiz' | t }}
+      </label>
       <ion-button expand="block" [disabled]="cargando" (click)="comenzar()">
         @if (cargando) {
           <ion-spinner name="dots"></ion-spinner>

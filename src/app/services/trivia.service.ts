@@ -21,6 +21,7 @@ import { TIPOS, TiposService } from './tipos.service';
 
 @Injectable({ providedIn: 'root' })
 export class TriviaService {
+  private descargados: PokemonItem[] | undefined;
   constructor(
     private pokemonService: PokemonService,
     private tiposService: TiposService,
@@ -29,19 +30,42 @@ export class TriviaService {
   ) {}
 
   // Carga lo necesario antes de empezar: lista de Pokémon, tabla de tipos y nombres
-  preparar(): Observable<void> {
+  preparar(soloDescargas = false): Observable<void> {
+    this.descargados = undefined;
+    const catalogo = soloDescargas ? this.pokemonService.getDescargados() : this.pokemonService.getTodos();
     return forkJoin([
-      this.pokemonService.getTodos(),
+      catalogo,
       this.tiposService.cargar(),
       this.nombres.cargar(),
-    ]).pipe(map(() => undefined));
+    ]).pipe(map(([pokemon]) => {
+      if (!pokemon.length) throw new Error('trivia.errorDatos');
+      if (soloDescargas) this.descargados = pokemon;
+    }));
+  }
+
+  categorias(dificultad: Dificultad): Categoria[] {
+    if (!this.descargados) return CATEGORIAS[dificultad];
+    return dificultad === 'facil' ? ['tipos', 'generacion'] :
+      dificultad === 'normal' ? ['tipos', 'generacion', 'stats', 'evolucion'] : ['efectividad', 'stats', 'evolucion'];
   }
 
   categoriaAlAzar(dificultad: Dificultad): Categoria {
-    return this.alAzar(CATEGORIAS[dificultad]);
+    return this.alAzar(this.categorias(dificultad));
+  }
+
+  private catalogo() { return this.descargados ? of(this.descargados) : this.pokemonService.getTodos(); }
+
+  private pool(todos: PokemonItem[], config: ConfigDificultad) {
+    const candidatos = todos.filter((p) => p.id <= config.maxId);
+    return this.descargados && candidatos.length < config.opciones ? todos : candidatos;
   }
 
   generar(categoria: Categoria, dificultad: Dificultad): Observable<Pregunta> {
+    const datos = this.generarPregunta(categoria, dificultad);
+    return this.descargados ? datos.pipe(map((pregunta) => ({ ...pregunta, imagen: undefined }))) : datos;
+  }
+
+  private generarPregunta(categoria: Categoria, dificultad: Dificultad): Observable<Pregunta> {
     const config = DIFICULTADES[dificultad];
     if (categoria === 'habilidad') return this.preguntaHabilidad(config);
     if (categoria === 'efectividad') return this.preguntaEficacia(config, 'efectividad');
@@ -66,9 +90,9 @@ export class TriviaService {
   // ---------- Categorías ----------
 
   private preguntaSilueta(config: ConfigDificultad): Observable<Pregunta> {
-    return this.pokemonService.getTodos().pipe(
+    return this.catalogo().pipe(
       map((todos) => {
-        const pool = todos.filter((p) => p.id <= config.maxId);
+        const pool = this.pool(todos, config);
         const elegidos = this.variosAlAzar(pool, config.opciones);
         const correcto = elegidos[0];
         const opciones = this.mezclar(elegidos);
@@ -85,9 +109,9 @@ export class TriviaService {
   }
 
   private preguntaTipoPokemon(config: ConfigDificultad): Observable<Pregunta> {
-    return this.pokemonService.getTodos().pipe(
+    return this.catalogo().pipe(
       switchMap((todos) => {
-        const pokemon = this.alAzar(todos.filter((p) => p.id <= config.maxId));
+        const pokemon = this.alAzar(this.pool(todos, config));
         return this.pokemonService.getDetalle(pokemon.id);
       }),
       map((detalle) => {
@@ -133,7 +157,7 @@ export class TriviaService {
   }
 
   private preguntaGeneracion(config: ConfigDificultad): Observable<Pregunta> {
-    return this.pokemonService.getTodos().pipe(
+    return this.catalogo().pipe(
       map((todos) => {
         // Siempre con todas las generaciones, si no en Fácil la respuesta sería siempre Gen I
         const pokemon = this.alAzar(todos);
@@ -158,8 +182,8 @@ export class TriviaService {
   }
 
   private muestra(config: ConfigDificultad): Observable<PokemonItem[]> {
-    return this.pokemonService.getTodos().pipe(
-      map((todos) => this.variosAlAzar(todos.filter((p) => p.id <= config.maxId), config.opciones)),
+    return this.catalogo().pipe(
+      map((todos) => this.variosAlAzar(this.pool(todos, config), config.opciones)),
     );
   }
 
@@ -207,9 +231,9 @@ export class TriviaService {
   }
 
   private preguntaEvolucion(config: ConfigDificultad): Observable<Pregunta> {
-    return this.pokemonService.getTodos().pipe(
+    return this.catalogo().pipe(
       switchMap((todos) => {
-        const pool = todos.filter((p) => p.id <= config.maxId);
+        const pool = this.pool(todos, config);
         const elegido = this.alAzar(pool);
         return this.pokemonService.getEspecie(elegido.name).pipe(switchMap((e) => {
           const url = e.evolution_chain?.url;

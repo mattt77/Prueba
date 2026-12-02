@@ -5,6 +5,14 @@
 </ion-header>
 
 <ion-content>
+  <div class="ultimate-workbench">
+    <label>{{ 'v2.search' | t }} <input #buscar type="search" maxlength="80" (input)="consulta = buscar.value" /></label>
+    <div class="workbench-grid">
+      <label class="workbench-toggle"><input type="checkbox" #compacta (change)="this.compacta = compacta.checked" /> {{ 'collection.compact' | t }}</label>
+      <label class="workbench-toggle"><input type="checkbox" #plantillas (change)="soloPlantillas = plantillas.checked" /> {{ 'collection.templates' | t }}</label>
+    </div>
+    <div class="workbench-actions"><button type="button" (click)="coleccion()">{{ 'collection.title' | t }}</button></div>
+  </div>
   @if (equipos.length === 0) {
     <div class="vacio">
       <ion-icon name="people-outline"></ion-icon>
@@ -12,11 +20,15 @@
     </div>
   } @else {
     <ion-list>
-      @for (e of equipos; track e.id) {
+      @for (e of visibles; track e.id) {
         <ion-item-sliding #deslizable>
           <ion-item [button]="true" [detail]="true" (click)="abrir(e)">
             <ion-label>
               <h2>{{ e.nombre }}</h2>
+              @if (e.etiquetas?.length || e.formatoCompetitivo) {
+                <p>{{ e.formatoCompetitivo }} · {{ e.etiquetas?.join(', ') }}</p>
+              }
+              @if (!this.compacta) {
               <div class="miniaturas">
                 @for (m of e.miembros; track $index) {
                   <ion-avatar>
@@ -26,6 +38,7 @@
                   <p>{{ 'equipos.sinPokemon' | t }}</p>
                 }
               </div>
+              }
             </ion-label>
             <ion-note slot="end">{{ e.miembros.length }}/{{ maxMiembros }}</ion-note>
           </ion-item>
@@ -36,7 +49,7 @@
             </ion-item-option>
           </ion-item-options>
         </ion-item-sliding>
-      }
+      } @empty { <p class="ayuda">{{ 'pokedex.vacio' | t }}</p> }
     </ion-list>
     <p class="ayuda">{{ 'equipos.ayudaBorrar' | t }}</p>
   }

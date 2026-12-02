@@ -129,3 +129,24 @@ export function especieShowdown(clave: string): string {
   return NOMBRES_ESPECIALES[clave] ?? clave.split('-')
     .map((parte) => parte.charAt(0).toUpperCase() + parte.slice(1)).join(separador);
 }
+
+export interface SeccionShowdown { nombre: string; formato?: string; texto: string }
+
+export function separarColeccionShowdown(texto: string): SeccionShowdown[] {
+  if (texto.length > 160_000) throw new Error('importar.formato');
+  const encabezado = /^===\s*(?:\[([a-z0-9]{1,40})\]\s*)?([^\r\n=]{1,80})\s*===[ \t]*$/gim;
+  const cabeceras = [...texto.matchAll(encabezado)];
+  if (!cabeceras.length) return [{ nombre: 'Showdown', texto: texto.trim() }];
+  if (cabeceras.length > 30 || texto.slice(0, cabeceras[0].index).trim()) throw new Error('importar.formato');
+  return cabeceras.map((c, i) => {
+    const contenido = texto.slice(c.index + c[0].length, cabeceras[i + 1]?.index).trim();
+    if (!contenido || !c[2].trim()) throw new Error('importar.formato');
+    return { nombre: c[2].trim(), formato: c[1]?.toLowerCase(), texto: contenido };
+  });
+}
+
+export function encabezadoShowdown(nombre: string, formato?: string): string {
+  const limpio = nombre.replace(/[\r\n=\[\]]/g, ' ').trim().slice(0, 80);
+  const grupo = formato && /^[a-z0-9]{1,40}$/.test(formato) ? `[${formato}] ` : '';
+  return `=== ${grupo}${limpio || 'Showdown'} ===`;
+}

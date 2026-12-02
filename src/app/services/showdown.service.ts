@@ -3,7 +3,7 @@ import { CLAVES_STATS, ClaveStat, Equipo, MAX_IV, MiembroEquipo } from '../model
 import { NombresService } from './nombres.service';
 
 import { firstValueFrom } from 'rxjs';
-import { ABREV_EN, claveShowdown, especieShowdown, parsearShowdown, slugObjeto } from '../utils/showdown';
+import { ABREV_EN, claveShowdown, encabezadoShowdown, especieShowdown, parsearShowdown, separarColeccionShowdown, slugObjeto } from '../utils/showdown';
 import { validarValores } from '../utils/competitivo';
 import { EquipoService } from './equipo.service';
 import { PokemonService } from './pokemon.service';
@@ -90,6 +90,24 @@ export class ShowdownService {
       miembros.push(miembro);
     }
     return miembros;
+  }
+
+  async importarColeccion(texto: string): Promise<Equipo[]> {
+    const equipos: Equipo[] = [];
+    for (const bloque of separarColeccionShowdown(texto)) {
+      const miembros = await this.importar(bloque.texto);
+      equipos.push({
+        id: crypto.randomUUID(), nombre: bloque.nombre, miembros, actualizado: Date.now(),
+        formato: miembros.some((m) => m.tera) ? 'tera' : undefined,
+        formatoCompetitivo: bloque.formato,
+      });
+    }
+    return equipos;
+  }
+
+  exportarColeccion(equipos: Equipo[]): string {
+    return equipos.filter((e) => e.miembros.length).map((e) =>
+      encabezadoShowdown(e.nombre, e.formatoCompetitivo) + '\n\n' + this.exportar(e)).join('\n\n');
   }
 
   // traducido = false → formato de Showdown en inglés (el que se puede importar)

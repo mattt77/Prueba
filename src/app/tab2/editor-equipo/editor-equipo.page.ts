@@ -275,6 +275,15 @@ export class EditorEquipoPage implements OnInit {
     this.equipoService.guardar(this.equipo);
   }
 
+  metadatos(notas: string, etiquetas: string, plantilla: boolean) {
+    const equipo = this.equipo;
+    if (!equipo) return;
+    equipo.notas = notas.trim().slice(0, 1000);
+    equipo.etiquetas = [...new Set(etiquetas.split(',').map((e) => e.trim().slice(0, 24)).filter(Boolean))].slice(0, 8);
+    equipo.plantilla = plantilla;
+    this.equipoService.guardar(equipo);
+  }
+
   abrirBattleLab() {
     if (this.equipo?.miembros.length) {
       void this.navCtrl.navigateForward(['/tabs/battle'], { queryParams: { equipo: this.equipo.id } });

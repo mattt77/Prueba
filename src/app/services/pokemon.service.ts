@@ -1,5 +1,6 @@
+import { DescargasPokemon } from '../core/descargas-pokemon';
 import { Injectable } from '@angular/core';
-import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { EMPTY, Observable, defer, expand, forkJoin, map, of, reduce, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { PokemonDetalle, PokemonItem } from '../models/pokemon.model';
 import {
@@ -9,7 +10,7 @@ import { PokeApiService } from './poke-api.service';
 
 @Injectable({ providedIn: 'root' })
 export class PokemonService {
-  constructor(private api: PokeApiService) {}
+  constructor(private api: PokeApiService, private descargas: DescargasPokemon) {}
 
   getGeneraciones(): Observable<ReferenciaApi[]> {
     return this.api.get<{ results: ReferenciaApi[] }>('generation').pipe(map((r) => r.results));
@@ -27,6 +28,16 @@ export class PokemonService {
       reduce((especies, r) => especies.concat(r.results), [] as ReferenciaApi[]),
       map((especies) => this.aItems(especies)),
     );
+  }
+
+  getDescargados(): Observable<PokemonItem[]> {
+    return defer(() => this.descargas.listar()).pipe(switchMap((inventario) => {
+      const generaciones = inventario.filter((paquete) => typeof paquete.id === 'number');
+      if (!generaciones.length) return of([]);
+      return forkJoin(generaciones.map((p) => this.getGeneracion(Number(p.id)))).pipe(
+        map((listas) => [...new Map(listas.flat().map((p) => [p.id, p])).values()]),
+      );
+    }));
   }
 
   getDetalle(id: number | string): Observable<PokemonDetalle> {

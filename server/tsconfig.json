@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "strict": true,
+    "types": ["node"],
+    "rootDir": "..",
+    "outDir": "../out-tsc/server",
+    "skipLibCheck": true
+  },
+  "include": ["*.ts"]
+}

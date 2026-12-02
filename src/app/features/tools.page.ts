@@ -1,17 +1,26 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { LogrosService } from '../services/logros.service';
+import { TIPOS } from '../services/tipos.service';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import type { GenerationNum } from '@smogon/calc';
+import type { PeticionCalculo, ResultadoCalculo } from '../engines/damage-protocol';
 import type { CampoCalculo, PokemonCalculo } from '../engines/damage-engine';
 import { TraducirPipe } from '../pipes/traducir.pipe';
 import { EquipoService } from '../services/equipo.service';
 import { especieShowdown } from '../utils/showdown';
-import { MiembroEquipo } from '../models/equipo.model';
+import { CLAVES_STATS, ClaveStat, Equipo, MiembroEquipo, Stats } from '../models/equipo.model';
 import { NATURALEZAS } from '../utils/competitivo';
 import { NombresService } from '../services/nombres.service';
 
+function deMiembro(m: MiembroEquipo): PokemonCalculo {
+  return { ...participante(), nombre: especieShowdown(m.name), miembro: m,
+    nivel: m.nivel, naturaleza: m.naturaleza, objeto: m.objeto ?? '', habilidad: m.habilidad ?? '' };
+}
+
 function participante(): PokemonCalculo {
-  return { nombre: '', estado: '', tera: false, nivel: 100, naturaleza: 'Hardy', objeto: '', habilidad: '', velocidad: 0 };
+  return { nombre: '', estado: '', tera: false, nivel: 100, naturaleza: 'hardy', objeto: '', habilidad: '', velocidad: 0 };
 }
 
 @Component({
@@ -19,9 +28,11 @@ function participante(): PokemonCalculo {
   imports: [FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe],
   templateUrl: './tools.page.html',
 })
-export class ToolsPage implements OnInit {
+export class ToolsPage implements OnInit, OnDestroy {
   lados = [participante(), participante()];
   opciones: { label: string; miembro: MiembroEquipo }[] = [];
+  grupos: Equipo[] = [];
+  grupo = '';
   naturalezas = NATURALEZAS;
   generaciones: GenerationNum[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   gen: GenerationNum = 9;
@@ -34,13 +45,18 @@ export class ToolsPage implements OnInit {
   vientoA = false;
   vientoB = false;
   espacioRaro = false;
-  modo: 'damage' | 'speed' = 'damage';
+  readonly stats = CLAVES_STATS;
+  readonly tipos = [...TIPOS, 'stellar'];
+  readonly modos = ['damage', 'speed', 'spread', 'compare', 'threat'] as const;
+  modo: PeticionCalculo['modo'] = 'damage';
+  readonly variante = { objeto: '', naturaleza: 'hardy' };
+  defensa: 'defense' | 'special-defense' = 'defense';
+  readonly salida = signal<ResultadoCalculo | null>(null);
+  private worker?: Worker;
+  private reloj?: ReturnType<typeof setTimeout>;
   readonly calculando = signal(false);
-  readonly error = signal(false);
-  readonly resultado = signal<ReturnType<typeof import('../engines/damage-engine')['danos']>>([]);
-  readonly velocidad = signal<ReturnType<typeof import('../engines/damage-engine')['compararVelocidad']> | undefined>(undefined);
 
-  constructor(private equipos: EquipoService, public nombres: NombresService) {}
+  constructor(private equipos: EquipoService, public nombres: NombresService, private ruta: ActivatedRoute, private logros: LogrosService) {}
 
   ngOnInit() {
     this.ionViewWillEnter();
@@ -48,17 +64,18 @@ export class ToolsPage implements OnInit {
   }
 
   ionViewWillEnter() {
-    this.opciones = this.equipos.listar().flatMap((e) => e.miembros.map((miembro) =>
+    const solicitado = this.ruta.snapshot.queryParamMap.get('modo');
+    if (solicitado === 'damage' || solicitado === 'speed' || solicitado === 'spread' ||
+      solicitado === 'compare' || solicitado === 'threat') this.cambiarModo(solicitado);
+    this.grupos = this.equipos.listar().filter((e) => e.miembros.length);
+    this.opciones = this.grupos.flatMap((e) => e.miembros.map((miembro) =>
       ({ label: `${e.nombre} · ${miembro.apodo || especieShowdown(miembro.name)}`, miembro })));
   }
 
   cargar(indice: number, posicion: string) {
     const m = this.opciones[Number(posicion)]?.miembro;
     if (!m) return;
-    this.lados[indice] = {
-      ...participante(), nombre: especieShowdown(m.name), miembro: m,
-      nivel: m.nivel, naturaleza: m.naturaleza, objeto: m.objeto ?? '', habilidad: m.habilidad ?? '',
-    };
+    this.lados[indice] = deMiembro(m);
     if (indice === 0) this.movimientos = m.ataques.map((a) => this.nombres.ataqueShowdown(a)).join(', ');
   }
 
@@ -66,26 +83,72 @@ export class ToolsPage implements OnInit {
     this.lados = [this.lados[1], this.lados[0]];
     [this.vientoA, this.vientoB] = [this.vientoB, this.vientoA];
     this.movimientos = this.lados[0].miembro?.ataques.map((a) => this.nombres.ataqueShowdown(a)).join(', ') ?? '';
-    this.resultado.set([]);
-    this.velocidad.set(undefined);
+    this.salida.set(null);
   }
 
-  async calcular() {
+  ajustar(lado: PokemonCalculo, grupo: 'evs' | 'ivs' | 'etapas', clave: ClaveStat, valor: number | null) {
+    if (grupo === 'etapas') {
+      lado.etapas = { ...lado.etapas, [clave]: valor ?? 0 };
+      return;
+    }
+    const porDefecto = grupo === 'evs' ? 0 : 31;
+    const original = lado[grupo] ?? lado.miembro?.[grupo] ?? Object.fromEntries(
+      CLAVES_STATS.map((clave) => [clave, porDefecto]),
+    ) as Stats;
+    lado[grupo] = { ...original, [clave]: valor ?? porDefecto };
+  }
+
+  cambiarModo(modo: PeticionCalculo['modo']) {
+    this.cancelar();
+    this.modo = modo;
+    this.salida.set(null);
+  }
+
+  cancelar() {
+    clearTimeout(this.reloj);
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.calculando.set(false);
+  }
+
+  ngOnDestroy() { this.cancelar(); }
+  ionViewWillLeave() { this.cancelar(); }
+
+  calcular() {
     if (this.calculando()) return;
+    const lista = this.movimientos.split(',').map((m) => m.trim()).filter(Boolean);
+    this.salida.set(null);
+    const equipo = this.grupos.find((e) => e.id === this.grupo)?.miembros.map(deMiembro) ?? [];
+    if (this.modo === 'threat' && !equipo.length) {
+      this.salida.set({ tipo: 'error', mensaje: 'v2.threatTeam' });
+      return;
+    }
+    if (this.modo !== 'speed' && (!lista.length || lista.length > 4 || (this.modo === 'spread' && lista.length !== 1))) {
+      this.salida.set({ tipo: 'error', mensaje: 'v2.failure' });
+      return;
+    }
     this.calculando.set(true);
-    this.error.set(false);
-    this.resultado.set([]);
-    this.velocidad.set(undefined);
     try {
-      const motor = await import('../engines/damage-engine');
-      if (this.modo === 'speed') {
-        this.velocidad.set(motor.compararVelocidad(this.lados[0], this.lados[1], this.vientoA, this.vientoB));
-      } else {
-        const lista = this.movimientos.split(',').map((m) => m.trim()).filter(Boolean);
-        if (!lista.length || lista.length > 4) throw new Error('v2.failure');
-        this.resultado.set(motor.danos(this.gen, this.lados[0], this.lados[1], lista, this.campo));
-      }
-    } catch { this.error.set(true); }
-    finally { this.calculando.set(false); }
+      const worker = this.worker ??= new Worker(new URL('../workers/damage.worker', import.meta.url), { type: 'module' });
+      worker.onmessage = ({data}: MessageEvent<ResultadoCalculo>) => {
+        clearTimeout(this.reloj);
+        this.salida.set(data);
+        if (data.tipo !== 'error') this.logros.calcular();
+        this.calculando.set(false);
+      };
+      const fallo = () => {
+        this.cancelar();
+        this.salida.set({ tipo: 'error', mensaje: 'v2.failure' });
+      };
+      worker.onerror = fallo;
+      this.reloj = setTimeout(fallo, 30_000);
+      worker.postMessage({
+        modo: this.modo, gen: this.gen, atacante: this.lados[0], defensor: this.lados[1], equipo, movimientos: lista,
+        campo: this.campo, vientoA: this.vientoA, vientoB: this.vientoB, defensa: this.defensa, variante: this.variante,
+      } satisfies PeticionCalculo);
+    } catch {
+      this.cancelar();
+      this.salida.set({ tipo: 'error', mensaje: 'v2.failure' });
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { ConsultasService } from '../../services/consultas.service';
 import { EquipoService } from '../../services/equipo.service';
 import { IdiomaService } from '../../services/idioma.service';
 import { MAX_MIEMBROS } from '../../models/equipo.model';
@@ -50,7 +51,8 @@ export class DetallePokemonComponent implements OnInit {
     private alertas: AlertController,
     private toasts: ToastController,
     public idioma: IdiomaService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private consultas: ConsultasService
   ) {}
   ngOnInit() {
     this.cargar();
@@ -68,6 +70,7 @@ export class DetallePokemonComponent implements OnInit {
     this.movimientosAbiertos = false;
     try {
       this.detalle = await firstValueFrom(this.pokemonService.getDetalle(id));
+      this.consultas.registrar('pokemon', String(this.detalle.id), this.detalle.name);
       void this.cargarSecundarios();
     } catch {
       this.error = true;

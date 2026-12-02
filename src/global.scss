@@ -121,12 +121,30 @@ button:focus-visible, summary:focus-visible { outline: 3px solid currentColor; o
   font-weight: 650;
 }
 .workbench-actions button:first-child, .workbench-actions button[aria-pressed="true"] {
-  color: #fff; background: #8e2346;
+  color: #fff; background: var(--ultimate-accent, #8e2346);
 }
 .workbench-actions button:disabled { opacity: .6; }
 .workbench-links { display: grid; gap: .7rem; }
 .workbench-error { color: var(--ion-color-danger); white-space: pre-line; }
-.battle-board { background: var(--ion-card-background, #fff); border-top: .3rem solid #8e2346; }
+.battle-board { background: var(--ion-card-background, #fff); border-top: .3rem solid var(--ultimate-accent, #8e2346); }
 .battle-board progress { width: 100%; accent-color: #228651; }
 .battle-board header { font-weight: 750; padding-block-end: 1rem; }
 .battle-log { max-height: 18rem; overflow: auto; }
+
+:root[data-ultimate-accent="blue"] { --ultimate-accent: #2858a3; }
+:root[data-ultimate-accent="green"] { --ultimate-accent: #116246; }
+.ultimate-large-text { font-size: 112.5%; }
+.ultimate-reduced *, .ultimate-reduced *::before, .ultimate-reduced *::after {
+  animation-duration: .01ms !important;
+  transition-duration: .01ms !important;
+}
+
+.battle-combatant img {
+  object-fit: contain;
+  float: right;
+  animation: battle-enter .22s ease-out;
+}
+@keyframes battle-enter {
+  from { transform: translateY(.3rem); opacity: .55; }
+  to { transform: translateY(0); opacity: 1; }
+}

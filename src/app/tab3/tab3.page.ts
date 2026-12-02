@@ -1,10 +1,10 @@
+import { ExperienciaService } from '../services/experiencia.service';
 import { Subscription } from 'rxjs';
 import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { RadioGroupCustomEvent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircle, closeCircle, sparkles } from 'ionicons/icons';
 import {
-  CATEGORIAS,
   Categoria,
   DIFICULTADES,
   DIFICULTADES_LISTA,
@@ -29,7 +29,8 @@ export class Tab3Page implements OnDestroy {
   private temporizador?: ReturnType<typeof setTimeout>;
   private carga?: Subscription;
   readonly colores = ['#a33d55', '#3157a4', '#8b5d20', '#29654c', '#593c85', '#3f5460'];
-  get categorias() { return CATEGORIAS[this.dificultad]; }
+  soloDescargas = false;
+  get categorias() { return this.trivia.categorias(this.dificultad); }
   get fondoRuleta() {
     const ancho = 360 / this.categorias.length;
     return `conic-gradient(${this.categorias.map((_, i) =>
@@ -70,7 +71,8 @@ export class Tab3Page implements OnDestroy {
   constructor(
     private trivia: TriviaService,
     private fichasService: FichasService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private experiencia: ExperienciaService
   ) {
     addIcons({ checkmarkCircle, closeCircle, sparkles });
   }
@@ -93,7 +95,7 @@ export class Tab3Page implements OnDestroy {
     this.cargando = true;
     this.error = false;
 
-    this.carga = this.trivia.preparar().subscribe({
+    this.carga = this.trivia.preparar(this.soloDescargas).subscribe({
       next: () => {
         this.partidaId = crypto.randomUUID();
         this.numero = 1;
@@ -158,6 +160,7 @@ export class Tab3Page implements OnDestroy {
   responder(indice: number) {
     if (this.elegida !== null || !this.pregunta) return;
     this.elegida = indice;
+    this.experiencia.indicar(indice === this.pregunta.correcta ? 'correct' : 'wrong');
     if (indice === this.pregunta.correcta) {
       this.aciertos++;
     }
@@ -205,6 +208,7 @@ export class Tab3Page implements OnDestroy {
   private terminar() {
     this.ganadas = this.fichasService.registrarPartida(this.partidaId, this.dificultad, this.aciertos);
     this.fichas = this.fichasService.cantidad();
+    if (this.ganadas > 0) this.experiencia.indicar('reward');
     this.estado = 'resultado';
     this.cdr.markForCheck();
   }

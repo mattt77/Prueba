@@ -1,3 +1,4 @@
+import { DescargasPokemon } from '../core/descargas-pokemon';
 import { CachePokemon, VIGENCIA_CACHE } from '../core/cache-pokemon';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
@@ -8,12 +9,18 @@ import { environment } from '../../environments/environment';
 export class PokeApiService {
   private readonly cache = new Map<string, { observable: Observable<unknown>; vence: number }>();
 
-  constructor(private http: HttpClient, private persistente: CachePokemon) {}
+  constructor(private http: HttpClient, private persistente: CachePokemon, private descargas: DescargasPokemon) {}
 
   async limpiarCache() {
     await this.persistente.limpiar();
     this.cache.clear();
   }
+
+  descargar<T>(ruta: string): Observable<T> {
+    return this.http.get<T>(`${environment.pokeApiUrl}/${ruta}`).pipe(timeout(15_000));
+  }
+
+  invalidar() { this.cache.clear(); }
 
   get<T>(ruta: string): Observable<T> {
     const anterior = this.cache.get(ruta);
@@ -38,11 +45,12 @@ export class PokeApiService {
     const peticion = defer(() => this.persistente.leer(clave)).pipe(
       switchMap((entrada) => {
         if (entrada && Date.now() - entrada.fecha < VIGENCIA_CACHE) return of(entrada.datos as T);
-        return red.pipe(catchError((error: unknown) => {
+        return defer(() => this.descargas.leer(ruta)).pipe(switchMap((guardada) =>
+          guardada !== undefined ? of(guardada as T) : red.pipe(catchError((error: unknown) => {
           const transitorio = error instanceof TimeoutError ||
             (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500));
           return entrada && transitorio ? of(entrada.datos as T) : throwError(() => error);
-        }));
+        }))));
       }),
       share({ connector: () => new ReplaySubject<T>(1), resetOnComplete: false, resetOnRefCountZero: () => timer(0) }),
     );

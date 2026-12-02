@@ -1,6 +1,7 @@
 <ion-header><ion-toolbar color="danger"><ion-title>{{ 'v2.settings' | t }}</ion-title></ion-toolbar></ion-header>
 <ion-content>
   <main class="ultimate-workbench">
+    <nav class="workbench-links"><a routerLink="/tabs/guide">{{ 'guide.title' | t }}</a></nav>
     <section class="workbench-card">
       <h2>{{ 'tema.titulo' | t }}</h2>
       <div class="workbench-actions"><button type="button" (click)="idioma.elegir(false)">Idioma / Language</button></div>
@@ -10,6 +11,33 @@
             <option [value]="opcion">{{ ('tema.' + opcion) | t }}</option>
           }
         </select>
+      </label>
+    </section>
+    <section class="workbench-card">
+      <h2>{{ 'experience.title' | t }}</h2>
+      @for (clave of opcionesExperiencia; track clave) {
+        <label class="workbench-toggle">
+          <input type="checkbox" [ngModel]="experiencia.valores()[clave]" (ngModelChange)="ajustar(clave, $event)" />
+          {{ ('experience.' + clave) | t }}
+        </label>
+      }
+      <label>{{ 'experience.volumen' | t }}
+        <input #nivel type="range" min="0" max="1" step=".05" [value]="experiencia.valores().volumen"
+          (change)="ajustar('volumen', nivel.valueAsNumber)" />
+      </label>
+      <label>{{ 'experience.acento' | t }}
+        <select [ngModel]="experiencia.valores().acento" (ngModelChange)="ajustar('acento', $event)">
+          <option value="default">{{ 'experience.default' | t }}</option>
+          <option value="blue">{{ 'experience.blue' | t }}</option>
+          <option value="green">{{ 'experience.green' | t }}</option>
+        </select>
+      </label>
+    </section>
+    <section class="workbench-card">
+      <h2>{{ 'globalSearch.recent' | t }}</h2>
+      <label class="workbench-toggle">
+        <input type="checkbox" [ngModel]="historial.activado" (ngModelChange)="guardarHistorial($event)" />
+        {{ 'globalSearch.track' | t }}
       </label>
     </section>
     <section class="workbench-card">
@@ -23,13 +51,47 @@
         <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="equipos" /> {{ 'tabs.equipo' | t }}</label>
         <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="progreso" /> {{ 'v2.progress' | t }}</label>
         <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="preferencias" /> {{ 'v2.preferences' | t }}</label>
-        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="confirmar" /> {{ 'v2.backupConfirm' | t }}</label>
+        <label>{{ 'v2.backupMode' | t }}
+          <select [(ngModel)]="modo" (ngModelChange)="confirmar = false">
+            <option value="replace">{{ 'v2.backupReplace' | t }}</option>
+            <option value="merge">{{ 'v2.backupMerge' | t }}</option>
+          </select>
+        </label>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="confirmar" /> {{ (modo === 'merge' ? 'v2.backupMergeConfirm' : 'v2.backupConfirm') | t }}</label>
         <div class="workbench-actions"><button type="button" [disabled]="!confirmar || !(equipos || progreso || preferencias)" (click)="restaurar()">{{ 'v2.backupRestore' | t }}</button></div>
       }
     </section>
     <section class="workbench-card">
       <h2>{{ 'v2.cache' | t }}</h2><p>{{ 'v2.cacheHelp' | t }}</p>
       <div class="workbench-actions"><button type="button" (click)="limpiar()">{{ 'v2.cacheClear' | t }}</button></div>
+    </section>
+    <section class="workbench-card">
+      <h2>{{ 'download.title' | t }}</h2>
+      <p>{{ 'download.note' | t }}</p>
+      <label>{{ 'v2.generation' | t }}
+        <select [(ngModel)]="generacion" [disabled]="descargando()">
+          @for (g of generaciones; track g) { <option [ngValue]="g">Gen {{ g }}</option> }
+        </select>
+      </label>
+      <div class="workbench-actions">
+        <button type="button" [disabled]="descargando()" (click)="descargarGeneracion()">{{ 'download.start' | t }}</button>
+        @if (descargando()) {
+          <button type="button" (click)="cancelarDescarga()">{{ 'comun.cancelar' | t }}</button>
+        }
+      </div>
+      @if (descargando()) {
+        @if (avance().total) {
+          <progress [value]="avance().hechos" [max]="avance().total" [attr.aria-label]="'download.title' | t"></progress>
+          <p role="status">{{ avance().hechos }}/{{ avance().total }}</p>
+        } @else { <p role="status">{{ 'comun.cargando' | t }}</p> }
+      }
+      @for (g of descargas(); track g.id) {
+        <div class="workbench-actions">
+          <span>{{ tituloDescarga(g) }} @if (esPaquete(g)) { · {{ g.cantidad }} Pokémon } · {{ g.bytes / 1048576 | number:"1.1-2" }} MiB</span>
+          <button type="button" [disabled]="descargando()" (click)="quitarDescarga(g.id)">{{ 'download.remove' | t }} {{ tituloDescarga(g) }}</button>
+        </div>
+      }
+      @if (mensajeDescarga()) { <p role="status">{{ mensajeDescarga() | t }}</p> }
     </section>
     @if (mensaje()) { <p role="status">{{ mensaje() | t }}</p> }
   </main>

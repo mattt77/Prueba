@@ -195,7 +195,7 @@ test('calcula daño y juega un turno real en Battle Lab', async ({ page }) => {
   await page.locator('ion-tab-button[tab=battle]').click();
   const equipos = page.getByLabel('Equipo en formato Showdown');
   await equipos.nth(0).fill('Pikachu\nAbility: Static\n- Thunderbolt');
-  await equipos.nth(1).fill('Blastoise\nAbility: Torrent\n- Surf');
+  await equipos.nth(1).fill('Blastoise\nAbility: Torrent\n- Tackle');
   await page.getByRole('button', { name: 'Iniciar combate' }).click();
   await page.getByRole('button', { name: /^Thunderbolt · \d+/ }).click({ timeout: 20_000 });
   await expect(page.getByText(/Pikachu usó Thunderbolt/)).toBeVisible();
@@ -279,4 +279,151 @@ test('consulta PokéAPI real desde la enciclopedia', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Rayo', exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/Potencia 90/)).toBeVisible();
   if (process.env['CAPTURAS_V2']) await page.screenshot({ path: 'docs/capturas-v2/enciclopedia.png' });
+});
+
+test('dos navegadores completan un turno de sala y retoman tras recargar', async ({ browser }) => {
+  const a = await browser.newContext();
+  const b = await browser.newContext();
+  try {
+    await a.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+    await b.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+    const primero = await a.newPage();
+    const segundo = await b.newPage();
+    await primero.goto('/tabs/rooms');
+    await primero.getByLabel('Equipo en formato Showdown').fill('Pikachu\nAbility: Static\n- Thunderbolt');
+    await primero.getByRole('button', { name: 'Crear sala' }).click();
+    const codigo = primero.locator('h1 code');
+    await expect(codigo).toHaveText(/^[0-9A-F]{8}$/);
+    await segundo.goto('/tabs/rooms');
+    await segundo.getByLabel('Código de sala').fill(await codigo.innerText());
+    await segundo.getByLabel('Equipo en formato Showdown').fill('Blastoise\nAbility: Torrent\n- Tackle');
+    await segundo.getByRole('button', { name: 'Unirse a una sala' }).click();
+    await primero.getByRole('combobox', { name: 'Pikachu' }).selectOption('move 1');
+    await segundo.getByRole('combobox', { name: 'Blastoise' }).selectOption('move 1');
+    await primero.getByRole('button', { name: 'Confirmar turno' }).click();
+    await expect(primero.getByText('Esperando la acción del rival.')).toBeVisible();
+    await segundo.getByRole('button', { name: 'Confirmar turno' }).click();
+    await expect(primero.getByText('Turno 2', { exact: true })).toBeVisible();
+    if (process.env['CAPTURAS_CONTINUACION']) await primero.screenshot({ path: 'docs/capturas-v2/sala-privada.png' });
+    await primero.reload();
+    await expect(primero.getByText('Turno 2', { exact: true })).toBeVisible();
+    await segundo.getByRole('button', { name: 'Rendirse' }).click();
+    await expect(primero.getByRole('status').filter({ hasText: 'Victoria' })).toBeVisible();
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
+test('descarga una generación y consulta su ficha con la red de datos bloqueada', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  await page.route('https://pokeapi.co/api/v2/pokemon-species/chikorita', (route) => route.fulfill({
+    json: {
+      evolution_chain: { url: 'https://pokeapi.co/api/v2/evolution-chain/79/' },
+      flavor_text_entries: [], gender_rate: 1,
+      generation: { name: 'generation-ii' }, varieties: [],
+    },
+  }));
+  await page.route('https://pokeapi.co/api/v2/evolution-chain/79', (route) => route.fulfill({
+    json: { chain: {
+      species: { name: 'chikorita', url: 'https://pokeapi.co/api/v2/pokemon-species/152/' },
+      evolves_to: [{ species: { name: 'bayleef', url: 'https://pokeapi.co/api/v2/pokemon-species/153/' }, evolves_to: [] }],
+    } },
+  }));
+  await page.goto('/tabs/settings');
+  await page.getByRole('combobox', { name: 'Generación' }).selectOption({ label: 'Gen 2' });
+  await page.getByRole('button', { name: 'Descargar o actualizar generación' }).click();
+  await expect(page.getByText('Generación disponible sin red de datos.')).toBeVisible();
+  if (process.env['CAPTURAS_CONTINUACION']) await page.screenshot({ path: 'docs/capturas-v2/descargas.png' });
+  await page.getByRole('button', { name: 'Limpiar caché' }).click();
+  await expect(page.getByText('Caché eliminada.')).toBeVisible();
+  await page.route('https://pokeapi.co/api/v2/**', (route) => route.abort('internetdisconnected'));
+  await page.goto('/tabs/tab1');
+  await page.locator('ion-segment-button').filter({ hasText: /^Gen II$/ }).click();
+  await page.getByRole('button', { name: /chikorita/i }).click();
+  await expect(page.getByText(/Total de estadísticas base/)).toBeVisible();
+  await page.getByText('Evolución', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Bayleef' })).toBeVisible();
+  await page.goto('/tabs/tab3');
+  await page.evaluate(() => { Math.random = () => 0; });
+  await page.getByRole('checkbox', { name: 'Jugar con generaciones descargadas' }).check();
+  await page.getByRole('button', { name: 'Comenzar', exact: true }).click();
+  await page.getByRole('button', { name: /Girar/ }).click();
+  await expect(page.getByRole('heading', { name: /Chikorita/i })).toBeVisible();
+  await page.goto('/tabs/settings');
+  await page.getByRole('button', { name: 'Eliminar descarga Gen 2' }).click();
+  await expect(page.getByText('Descarga eliminada.')).toBeVisible();
+});
+
+test('previsualiza, añade y deduplica una colección Showdown', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  await page.goto('/tabs/collection');
+  await page.getByLabel('Texto Showdown').fill('=== [gen9ou] Jardín ===\n\nBulbasaur\n- Tackle\n\n=== [gen9uu] Brasa ===\n\nCharmander\n- Scratch');
+  const preview = page.getByRole('button', { name: 'Vista previa' });
+  await preview.click();
+  await expect(page.getByText('Jardín · 1 Pokémon · gen9ou')).toBeVisible();
+  await expect(page.getByText('Brasa · 1 Pokémon · gen9uu')).toBeVisible();
+  await page.getByRole('button', { name: 'Añadir equipos' }).click();
+  await expect(page.getByRole('status')).toHaveText('Equipos añadidos · 2');
+  await preview.click();
+  await page.getByRole('button', { name: 'Añadir equipos' }).click();
+  await expect(page.getByRole('status')).toHaveText('Equipos añadidos · 0');
+  await page.locator('ion-tab-button[tab=tab2]').click();
+  await page.getByLabel('Buscar por nombre').fill('jardin');
+  await expect(page.getByRole('heading', { name: 'Jardín', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Brasa', exact: true })).toHaveCount(0);
+});
+
+test('el shell web de producción reabre sin red', async ({ page, context }) => {
+  test.skip(!process.env['TEST_PWA'], 'Necesita npm run build antes de ejecutar');
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await page.goto('http://127.0.0.1:8110/tabs/more');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Perfil del entrenador' })).toBeVisible();
+  await page.getByRole('link', { name: 'Perfil del entrenador' }).click();
+  await expect(page.getByLabel('Nombre del entrenador')).toBeVisible();
+  await page.evaluate(() => {
+    if (!navigator.serviceWorker.controller) throw new Error('No hay service worker activo');
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByLabel('Nombre del entrenador')).toBeVisible();
+});
+
+test('intercambia un equipo por QR y genera la ficha de imagen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  await page.goto('/tabs/collection');
+  await page.getByLabel('Texto Showdown').fill('=== [gen9ou] Equipo QR ===\n\nBulbasaur\n- Tackle');
+  await page.getByRole('button', { name: 'Vista previa' }).click();
+  await page.getByRole('button', { name: 'Añadir equipos' }).click();
+  await page.getByRole('combobox', { name: 'Equipos' }).selectOption({ label: 'Equipo QR' });
+  const esperandoQr = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar QR' }).click();
+  const qr = await esperandoQr;
+  expect(qr.suggestedFilename()).toBe('pokedex-equipo-qr.png');
+  await page.getByLabel('Leer QR desde imagen').setInputFiles({
+    name: 'equipo.png', mimeType: 'image/png', buffer: await import('node:fs/promises').then((fs) => qr.path().then((ruta) => fs.readFile(ruta))),
+  });
+  await expect(page.getByText('Equipo QR · 1 Pokémon · gen9ou')).toBeVisible();
+  const esperandoImagen = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar imagen del equipo' }).click();
+  expect((await esperandoImagen).suggestedFilename()).toBe('pokedex-equipo.png');
+});
+
+test('la búsqueda global abre una ficha y guarda el historial', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  await page.goto('/tabs/search');
+  await page.getByRole('searchbox', { name: 'Buscar en Pokédex Ultimate' }).fill('bulba');
+  await page.getByRole('link', { name: 'Bulbasaur', exact: true }).click();
+  await expect(page.getByText(/Total de estadísticas base/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await page.goto('/tabs/search');
+  await expect(page.getByRole('heading', { name: 'Consultas recientes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Eliminar bulbasaur', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Consultas recientes' })).toHaveCount(0);
 });

@@ -25,6 +25,10 @@ const routes: Routes = [
       { path: 'encyclopedia', loadComponent: () => import('../features/encyclopedia.page').then(m => m.EncyclopediaPage) },
       { path: 'analysis', loadComponent: () => import('../features/analysis.page').then(m => m.AnalysisPage) },
       { path: 'trainer', loadComponent: () => import('../features/trainer.page').then(m => m.TrainerPage) },
+      { path: 'rooms', loadComponent: () => import('../features/rooms.page').then(m => m.RoomsPage) },
+      { path: 'collection', loadComponent: () => import('../features/team-collection.page').then(m => m.TeamCollectionPage) },
+      { path: 'search', loadComponent: () => import('../features/search.page').then(m => m.SearchPage) },
+      { path: 'guide', loadComponent: () => import('../features/guide.page').then(m => m.GuidePage) },
       { path: 'settings', loadComponent: () => import('../features/settings.page').then(m => m.SettingsPage) },
       {
         path: '',

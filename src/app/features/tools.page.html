@@ -2,17 +2,29 @@
 <ion-content>
   <main class="ultimate-workbench">
     <div class="workbench-actions">
-      <button type="button" [attr.aria-pressed]="modo === 'damage'" (click)="modo = 'damage'">{{ 'v2.damage' | t }}</button>
-      <button type="button" [attr.aria-pressed]="modo === 'speed'" (click)="modo = 'speed'">{{ 'v2.speed' | t }}</button>
+      @for (opcion of modos; track opcion) {
+        <button type="button" [attr.aria-pressed]="modo === opcion" (click)="cambiarModo(opcion)">
+          {{ ('v2.' + opcion) | t }}
+        </button>
+      }
     </div>
-    <h1>{{ (modo === 'damage' ? 'v2.damage' : 'v2.speed') | t }}</h1>
-    @if (modo === 'damage') {
+    <h1>{{ ('v2.' + modo) | t }}</h1>
+    @if (modo !== 'speed') {
       <label>{{ 'v2.generation' | t }}
         <select [(ngModel)]="gen">@for (g of generaciones; track g) { <option [ngValue]="g">{{ g }}</option> }</select>
       </label>
     }
+    @if (modo === 'threat') {
+      <p>{{ 'v2.threatNote' | t }}</p>
+      <label>{{ 'tabs.equipo' | t }}
+        <select [(ngModel)]="grupo">
+          <option value="">—</option>
+          @for (equipo of grupos; track equipo.id) { <option [value]="equipo.id">{{ equipo.nombre }}</option> }
+        </select>
+      </label>
+    }
     <div class="workbench-grid">
-      @for (lado of lados; track $index) {
+      @for (lado of (modo === 'threat' ? lados.slice(0, 1) : lados); track $index) {
         <section class="workbench-card">
           <h2>{{ ($first ? 'v2.attacker' : 'v2.defender') | t }}</h2>
           @if (opciones.length) {
@@ -45,8 +57,40 @@
             </label>
             <label>{{ 'stat.speed' | t }} (±6) <input type="number" min="-6" max="6" [(ngModel)]="lado.velocidad" /></label>
           </div>
-          @if (gen === 9 && lado.miembro?.tera && modo === 'damage') {
-            <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="lado.tera" /> {{ 'miembro.tera' | t }} · {{ lado.miembro.tera }}</label>
+          @if (gen === 9 && modo !== 'speed') {
+            <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="lado.tera" /> {{ 'miembro.tera' | t }}</label>
+            @if (lado.tera) {
+              <select [attr.aria-label]="'miembro.tera' | t" [ngModel]="lado.tipoTera ?? lado.miembro?.tera ?? ''"
+                (ngModelChange)="lado.tipoTera = $event">
+                <option value="">{{ 'v2.none' | t }}</option>
+                @for (tipo of tipos; track tipo) { <option [value]="tipo">{{ nombres.tipo(tipo) }}</option> }
+              </select>
+            }
+          }
+          @if (gen >= 3 || modo === 'speed') {
+            <details>
+              <summary>{{ 'v2.spreadFields' | t }}</summary>
+              <div class="workbench-grid">
+                @for (s of stats; track s) {
+                  <div>
+                    <label>{{ ('stat.' + s) | t }} · EV
+                      <input type="number" min="0" max="252" [ngModel]="lado.evs?.[s] ?? lado.miembro?.evs?.[s] ?? 0"
+                        (ngModelChange)="ajustar(lado, 'evs', s, $event)" />
+                    </label>
+                    <label>{{ ('stat.' + s) | t }} · IV
+                      <input type="number" min="0" max="31" [ngModel]="lado.ivs?.[s] ?? lado.miembro?.ivs?.[s] ?? 31"
+                        (ngModelChange)="ajustar(lado, 'ivs', s, $event)" />
+                    </label>
+                    @if (s !== 'hp' && s !== 'speed' && modo !== 'speed') {
+                      <label>{{ ('stat.' + s) | t }} · ±6
+                        <input type="number" min="-6" max="6" [ngModel]="lado.etapas?.[s] ?? 0"
+                          (ngModelChange)="ajustar(lado, 'etapas', s, $event)" />
+                      </label>
+                    }
+                  </div>
+                }
+              </div>
+            </details>
           }
           @if (!$first && modo === 'damage') {
             <label>{{ 'v2.currentHP' | t }} <input type="number" min="1" [(ngModel)]="lado.ps" /></label>
@@ -54,8 +98,8 @@
         </section>
       }
     </div>
-    @if (modo === 'damage') {
-      <label>{{ 'v2.moveInput' | t }} <input [(ngModel)]="movimientos" maxlength="240" /></label>
+    @if (modo !== 'speed') {
+      <label>{{ (modo === 'spread' ? 'v2.optimizeMove' : 'v2.moveInput') | t }} <input [(ngModel)]="movimientos" maxlength="240" /></label>
       <details>
         <summary>{{ 'v2.field' | t }}</summary>
         <div class="workbench-grid">
@@ -82,32 +126,105 @@
     } @else {
       <p>{{ 'v2.speedNote' | t }}</p>
       <div class="workbench-grid">
+        <label>{{ 'v2.weather' | t }}
+          <select [(ngModel)]="campo.clima">
+            <option value="">{{ 'v2.none' | t }}</option>
+            @for (c of ['Sun', 'Rain', 'Sand', 'Snow']; track c) { <option [value]="c">{{ ('v2.' + c) | t }}</option> }
+          </select>
+        </label>
+        <label>{{ 'v2.terrain' | t }}
+          <select [(ngModel)]="campo.terreno">
+            <option value="">{{ 'v2.none' | t }}</option><option value="Electric">{{ 'v2.Electric' | t }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="workbench-grid">
         <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="vientoA" /> {{ 'v2.tailwind' | t }} P1</label>
         <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="vientoB" /> {{ 'v2.tailwind' | t }} P2</label>
         <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="espacioRaro" /> {{ 'v2.trickRoom' | t }}</label>
       </div>
     }
+    @if (modo === 'spread') {
+      <p>{{ 'v2.optimizeNote' | t }}</p>
+      <label>{{ 'v2.optimizeStat' | t }}
+        <select [(ngModel)]="defensa">
+          <option value="defense">{{ 'stat.defense' | t }}</option>
+          <option value="special-defense">{{ 'stat.special-defense' | t }}</option>
+        </select>
+      </label>
+    }
+    @if (modo === 'compare') {
+      <section class="workbench-card">
+        <h2>{{ 'v2.alternative' | t }}</h2>
+        <label>{{ 'miembro.objeto' | t }} <input [(ngModel)]="variante.objeto" maxlength="60" /></label>
+        <label>{{ 'miembro.naturaleza' | t }}
+          <select [(ngModel)]="variante.naturaleza">
+            @for (n of naturalezas; track n) { <option [value]="n">{{ nombres.naturaleza(n) }}</option> }
+          </select>
+        </label>
+      </section>
+    }
     <div class="workbench-actions">
       <button type="button" [disabled]="calculando()" (click)="calcular()">{{ 'v2.calculate' | t }}</button>
-      <button type="button" (click)="invertir()">{{ 'v2.swap' | t }}</button>
-    </div>
-    @if (calculando()) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
-    @if (error()) { <p role="alert" class="workbench-error">{{ 'v2.failure' | t }}</p> }
-    @if (modo === 'damage') {
-      @for (dato of resultado(); track $index) {
-        <section class="workbench-card" role="status">
-          <h2>{{ dato.nombre }}</h2><p>{{ dato.minimo }}–{{ dato.maximo }} / {{ dato.maxPS }} PS</p>
-          <p lang="en">{{ dato.texto }}</p>
-          <details><summary>{{ 'v2.rolls' | t }}</summary><p>{{ dato.muestras }}</p></details>
-        </section>
+      @if (modo !== 'threat') {
+        <button type="button" [disabled]="calculando()" (click)="invertir()">{{ 'v2.swap' | t }}</button>
       }
-    } @else if (velocidad(); as v) {
-      <section class="workbench-card" role="status">
-        <h2>{{ 'v2.speed' | t }} · Gen 9</h2>
-        <p>{{ lados[0].nombre }} {{ v.uno }} · {{ lados[1].nombre }} {{ v.dos }}</p>
-        <p>{{ v.uno === v.dos ? ('battle.draw' | t) : ((v.uno > v.dos) !== espacioRaro ? lados[0].nombre : lados[1].nombre) }}</p>
-        <p>{{ 'v2.minEv' | t }} · {{ v.inversion === undefined ? ('v2.unreachable' | t) : v.inversion }}</p>
-      </section>
+    </div>
+    @if (calculando()) {
+      <p role="status">{{ 'comun.cargando' | t }}…</p>
+      <button type="button" (click)="cancelar()">{{ 'comun.cancelar' | t }}</button>
+    }
+    @if (salida(); as s) {
+      @if (s.tipo === 'error') {
+        <p role="alert" class="workbench-error">{{ s.mensaje | t }}</p>
+      } @else if (s.tipo === 'damage') {
+        @for (dato of s.valor; track $index) {
+          <section class="workbench-card" role="status">
+            <h2>{{ dato.nombre }}</h2><p>{{ dato.minimo }}–{{ dato.maximo }} / {{ dato.maxPS }} PS</p>
+            <p lang="en">{{ dato.texto }}</p>
+            <details><summary>{{ 'v2.rolls' | t }}</summary><p>{{ dato.muestras }}</p></details>
+          </section>
+        }
+      } @else if (s.tipo === 'speed') {
+        <section class="workbench-card" role="status">
+          <h2>{{ 'v2.speed' | t }} · Gen 9</h2>
+          <p>{{ lados[0].nombre }} {{ s.valor.uno }} · {{ lados[1].nombre }} {{ s.valor.dos }}</p>
+          <p>{{ s.valor.uno === s.valor.dos ? ('battle.draw' | t) : ((s.valor.uno > s.valor.dos) !== espacioRaro ? lados[0].nombre : lados[1].nombre) }}</p>
+          <p>{{ 'v2.minEv' | t }} · {{ s.valor.inversion === undefined ? ('v2.unreachable' | t) : s.valor.inversion }}</p>
+        </section>
+      } @else if (s.tipo === 'spread') {
+        <section class="workbench-card" role="status">
+          @if (s.valor; as reparto) {
+            <h2>{{ 'v2.optimizeResult' | t }}</h2>
+            <p>{{ reparto.hp }} EV · {{ 'stat.hp' | t }} / {{ reparto.defensa }} EV · {{ ('stat.' + defensa) | t }}</p>
+            <p>{{ 'v2.maxHit' | t }} · {{ reparto.maximo }} / {{ reparto.maxPS }} PS</p>
+          } @else {
+            <p>{{ 'v2.unreachable' | t }}</p>
+          }
+        </section>
+      } @else if (s.tipo === 'threat') {
+        @for (d of s.valor; track $index) {
+          <section class="workbench-card">
+            <h2>{{ d.nombre }}</h2>
+            @if (d.mayor; as golpe) {
+              <p>{{ golpe.nombre }} · {{ golpe.minimo }}–{{ golpe.maximo }} / {{ golpe.maxPS }} PS</p>
+              <p lang="en">{{ golpe.ko.text }}</p>
+              @if (d.velocidad; as v) {
+                <p>{{ 'v2.speed' | t }} · {{ lados[0].nombre }} {{ v.uno }} ↔ {{ d.nombre }} {{ v.dos }}</p>
+              }
+            } @else { <p>{{ 'v2.failure' | t }}</p> }
+          </section>
+        }
+      } @else if (s.tipo === 'compare') {
+        @for (inicial of s.valor.inicial; track $index) {
+          <section class="workbench-card" role="status">
+            <h2>{{ inicial.nombre }}</h2>
+            <p>{{ 'v2.baseline' | t }} · {{ inicial.minimo }}–{{ inicial.maximo }} PS</p>
+            <p>{{ 'v2.alternative' | t }} · {{ s.valor.alternativo[$index].minimo }}–{{ s.valor.alternativo[$index].maximo }} PS</p>
+            <p lang="en">{{ inicial.ko.text }} → {{ s.valor.alternativo[$index].ko.text }}</p>
+          </section>
+        }
+      }
     }
   </main>
 </ion-content>

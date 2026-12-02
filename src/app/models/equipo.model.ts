@@ -46,4 +46,8 @@ export interface Equipo {
   actualizado: number;
   formato?: "standard" | "tera";
   formatoCompetitivo?: string;
+  notas?: string;
+  etiquetas?: string[];
+  plantilla?: boolean;
+  historial?: { fecha: number; nombre: string; integrantes: string[] }[];
 }

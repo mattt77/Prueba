@@ -1,3 +1,4 @@
+import { LOGROS, Logros, ProgresoCombate } from '../models/logros.model';
 import { Injectable } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { Idioma } from '../i18n/textos';
@@ -19,9 +20,31 @@ export interface Perfil {
   creado: number;
 }
 
+export interface ConsultaReciente {
+  clase: 'pokemon' | 'move' | 'ability' | 'item' | 'format';
+  clave: string;
+  nombre: string;
+  fecha: number;
+}
+
+export interface Experiencia {
+  sonidos: boolean;
+  musica: boolean;
+  vibracion: boolean;
+  volumen: number;
+  movimientoReducido: boolean;
+  textoGrande: boolean;
+  acento: 'default' | 'blue' | 'green';
+}
+
 export interface Estado {
   version: 1;
   perfil?: Perfil;
+  logros?: Logros;
+  combate?: ProgresoCombate;
+  consultas?: ConsultaReciente[];
+  guardarConsultas?: boolean;
+  experiencia?: Experiencia;
   revision: number;
   equipos: Equipo[];
   idioma: Idioma | null;
@@ -63,6 +86,14 @@ function esMiembro(valor: unknown): valor is MiembroEquipo {
 export function esEquipo(valor: unknown): valor is Equipo {
   return objeto(valor) && typeof valor['id'] === 'string' && typeof valor['nombre'] === 'string' &&
     (valor['formatoCompetitivo'] === undefined || (typeof valor['formatoCompetitivo'] === 'string' && /^[a-z0-9]{1,40}$/.test(valor['formatoCompetitivo']))) &&
+    (valor['notas'] === undefined || (typeof valor['notas'] === 'string' && valor['notas'].length <= 1000)) &&
+    (valor['etiquetas'] === undefined || (Array.isArray(valor['etiquetas']) && valor['etiquetas'].length <= 8 &&
+      valor['etiquetas'].every((e) => typeof e === 'string' && e.length <= 24))) &&
+    (valor['plantilla'] === undefined || typeof valor['plantilla'] === 'boolean') &&
+    (valor['historial'] === undefined || (Array.isArray(valor['historial']) && valor['historial'].length <= 15 &&
+      valor['historial'].every((h) => objeto(h) && cantidad(h['fecha']) && typeof h['nombre'] === 'string' &&
+        Array.isArray(h['integrantes']) && h['integrantes'].length <= 6 &&
+        h['integrantes'].every((m) => typeof m === 'string')))) &&
     cantidad(valor['actualizado']) && Array.isArray(valor['miembros']) &&
     valor['miembros'].length <= MAX_MIEMBROS && valor['miembros'].every(esMiembro);
 }
@@ -72,6 +103,43 @@ function esPerfil(valor: unknown): valor is Perfil {
     typeof valor['favorito'] === 'string' && valor['favorito'].length <= 50 &&
     (valor['avatar'] === 'star' || valor['avatar'] === 'bolt' || valor['avatar'] === 'leaf') &&
     cantidad(valor['creado']);
+}
+
+function esConsulta(valor: unknown): valor is ConsultaReciente {
+  return objeto(valor) && ['pokemon', 'move', 'ability', 'item', 'format'].includes(String(valor['clase'])) &&
+    typeof valor['clave'] === 'string' && /^[a-z0-9-]{1,80}$/.test(valor['clave']) &&
+    typeof valor['nombre'] === 'string' && valor['nombre'].length <= 100 && cantidad(valor['fecha']);
+}
+
+function esExperiencia(valor: unknown): valor is Experiencia {
+  return objeto(valor) && ['sonidos', 'musica', 'vibracion', 'movimientoReducido', 'textoGrande']
+    .every((clave) => typeof valor[clave] === 'boolean') &&
+    typeof valor['volumen'] === 'number' && valor['volumen'] >= 0 && valor['volumen'] <= 1 &&
+    ['default', 'blue', 'green'].includes(String(valor['acento']));
+}
+
+function leerLogros(valor: unknown): Logros | undefined {
+  if (!objeto(valor)) return undefined;
+  return Object.fromEntries(LOGROS.flatMap((id) => cantidad(valor[id]) ? [[id, valor[id]]] : []));
+}
+
+function esProgreso(valor: unknown): valor is ProgresoCombate {
+  return objeto(valor) && cantidad(valor['disputados']) && cantidad(valor['victorias']) &&
+    valor['victorias'] <= valor['disputados'] && Array.isArray(valor['formatos']) && valor['formatos'].length <= 25 &&
+    valor['formatos'].every((f) => typeof f === 'string' && /^[a-z0-9]{1,40}$/.test(f));
+}
+
+function verificarLogros(estado: Estado) {
+  const logros = estado.logros ?? {};
+  const ahora = Date.now();
+  if (estado.equipos.length) logros.team ??= ahora;
+  if (estado.equipos.some((e) => e.miembros.length === 6)) logros.full ??= ahora;
+  if (estado.fichas > 0 || estado.equipos.some((e) => e.miembros.some((m) => m.shiny))) logros.shiny ??= ahora;
+  if (estado.partidas.some((p) => p.aciertos === PREGUNTAS_POR_RONDA)) {
+    logros.quiz ??= ahora;
+    logros.shiny ??= ahora;
+  }
+  if (Object.keys(logros).length) estado.logros = logros;
 }
 
 function esPartida(valor: unknown): valor is Partida {
@@ -94,6 +162,11 @@ function recuperar(valor: unknown): Partial<Estado> | null {
   const partidas = valor['partidas'];
   return {
     perfil: esPerfil(valor['perfil']) ? valor['perfil'] : undefined,
+    logros: leerLogros(valor['logros']),
+    combate: esProgreso(valor['combate']) ? valor['combate'] : undefined,
+    consultas: Array.isArray(valor['consultas']) ? valor['consultas'].filter(esConsulta).slice(0, 40) : undefined,
+    guardarConsultas: valor['guardarConsultas'] === false ? false : undefined,
+    experiencia: esExperiencia(valor['experiencia']) ? valor['experiencia'] : undefined,
     revision: cantidad(valor['revision']) ? valor['revision'] : 0,
     equipos: Array.isArray(equipos) ? equipos.filter(esEquipo) : [],
     idioma: idioma === 'es' || idioma === 'en' ? idioma : null,
@@ -116,13 +189,16 @@ export class AlmacenamientoService {
   }
 
   consultar(): Estado {
-    return structuredClone(this.estado);
+    const copia = structuredClone(this.estado);
+    verificarLogros(copia);
+    return copia;
   }
 
   actualizar(fn: (estado: Estado) => void): void {
     if (this.soloLectura) throw new Error('storage.unavailable');
     const siguiente = this.consultar();
     fn(siguiente);
+    verificarLogros(siguiente);
     siguiente.revision++;
     const texto = JSON.stringify(siguiente);
     try { localStorage.setItem(DIARIO, texto); } catch { /* Preferences puede seguir disponible. */ }

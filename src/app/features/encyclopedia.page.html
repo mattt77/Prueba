@@ -27,6 +27,10 @@
       <article class="workbench-card">
         <h1>{{ nombre(f) }}</h1>
         @if (f.sprites?.default) { <img width="48" height="48" [src]="f.sprites.default" [alt]="nombre(f)" loading="lazy" /> }
+        <div class="workbench-actions">
+          <button type="button" [disabled]="ocupado()" (click)="guardarOffline()">{{ 'download.entrySave' | t }}</button>
+        </div>
+        @if (mensajeDescarga()) { <p role="status">{{ mensajeDescarga() | t }}</p> }
         <p>{{ descripcion(f) || ('comun.sinDatos' | t) }}</p>
         @if (f.type) { <p>{{ nombres.tipo(f.type.name) }} · {{ ('v2.' + f.damage_class?.name) | t }}</p> }
         @if (f.generation) { <p>{{ 'v2.generation' | t }} · {{ f.generation.name }}</p> }

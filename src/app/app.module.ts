@@ -1,3 +1,6 @@
+import { provideServiceWorker } from '@angular/service-worker';
+import { Capacitor } from '@capacitor/core';
+import { environment } from '../environments/environment';
 import { AlmacenamientoService } from './services/almacenamiento.service';
 import { inject, NgModule, provideAppInitializer } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
@@ -20,6 +23,10 @@ import { AppRoutingModule } from './app-routing.module';
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideHttpClient(),
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: environment.production && !Capacitor.isNativePlatform(),
+      registrationStrategy: 'registerWhenStable:10000',
+    }),
     provideAppInitializer(() => inject(AlmacenamientoService).cargar()),
   ],
   bootstrap: [AppComponent],

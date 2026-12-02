@@ -35,6 +35,22 @@
         <ul>@for (tipo of base.sinRespuesta; track tipo.tipo) { <li>{{ nombres.tipo(tipo.tipo) }} · {{ tipo.debiles }}</li> }
           @empty { <li>{{ 'v2.none' | t }}</li> }</ul>
       </section>
+      @if (funciones().length) {
+        <section class="workbench-card">
+          <h2>{{ 'v2.roleMoves' | t }}</h2>
+          @for (f of funciones(); track $index) {
+            <h3>{{ f.nombre }}</h3>
+            <ul>
+              @for (rol of f.roles; track rol) { <li>{{ ('role.' + rol) | t }}</li> }
+              @empty { <li>{{ 'v2.none' | t }}</li> }
+            </ul>
+          }
+          <p>{{ 'editor.cobertura' | t }} ·
+            @for (tipo of cobertura(); track tipo) { <span>{{ nombres.tipo(tipo) }} · </span> }
+            @empty { <span>—</span> }
+          </p>
+        </section>
+      }
       @if (!ocupado()) {
         <h2>{{ 'v2.suggestions' | t }}</h2>
         @for (s of opciones(); track s.pokemon.id) {
@@ -49,6 +65,9 @@
               @for (t of s.pierde; track t.tipo) { <span>{{ nombres.tipo(t.tipo) }} · </span> }
               @empty { <span>—</span> }
             </p>
+            <div class="workbench-actions">
+              <button type="button" (click)="aplicar(s)">{{ 'v2.applyCopy' | t }}</button>
+            </div>
           </article>
         } @empty { <p>{{ 'v2.noSuggestion' | t }}</p> }
       }
