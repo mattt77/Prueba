@@ -24,10 +24,22 @@
       <label>{{ 'v2.candidates' | t }}
         <input [(ngModel)]="candidatos" maxlength="300" [disabled]="ocupado()" />
       </label>
+      <label>{{ 'meta.format' | t }}
+        <select [(ngModel)]="formatoMeta" [disabled]="ocupado()">
+          <option value="">{{ 'meta.without' | t }}</option>
+          @for (f of formatosMeta; track f) { <option [value]="f">{{ f }}</option> }
+        </select>
+      </label>
       <div class="workbench-actions"><button type="button" [disabled]="ocupado()" (click)="analizar()">{{ 'v2.analysis' | t }}</button></div>
     }
     @if (ocupado()) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
     @if (error()) { <p role="alert">{{ 'v2.encyError' | t }}</p> }
+    @if (errorMeta()) { <p role="status">{{ 'meta.fallback' | t }}</p> }
+    @if (estadisticasMeta(); as meta) {
+      <p>{{ 'meta.rankNote' | t }}</p>
+      <p><a [href]="meta.fuente" target="_blank" rel="noopener noreferrer">Smogon / pkmn</a> · {{ meta.formato }} ·
+        {{ meta.batallas }} {{ 'meta.battles' | t }} · {{ 'meta.retrieved' | t }} {{ meta.consultado | date:'yyyy-MM-dd' }}</p>
+    }
     @if (inicial(); as base) {
       <section class="workbench-card">
         <h2>{{ 'v2.score' | t }} {{ base.puntuacion }}</h2>
@@ -56,6 +68,7 @@
         @for (s of opciones(); track s.pokemon.id) {
           <article class="workbench-card">
             <h3>{{ nombres.formatear(s.pokemon.name) }} · {{ base.puntuacion }} → {{ s.final.puntuacion }}</h3>
+            @if (s.uso) { <p>{{ 'meta.usage' | t }} {{ s.uso | percent:'1.1-2' }}</p> }
             @if (equipo?.miembros?.[s.posicion]; as r) { <p>{{ 'v2.replace' | t }} {{ nombres.formatear(r.name) }}</p> }
             <p>{{ 'v2.covers' | t }}
               @for (t of s.cubre; track t.tipo) { <span>{{ nombres.tipo(t.tipo) }} · </span> }

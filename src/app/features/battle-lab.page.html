@@ -3,6 +3,7 @@
   <main class="ultimate-workbench">
     <h1>{{ 'battle.localAny' | t }}</h1>
     @if (error()) { <p class="workbench-error" role="alert">{{ error() | t }}</p> }
+    @if (mensajeGenerador()) { <p role="status">{{ mensajeGenerador() | t }}</p> }
     @if (batalla(); as b) {
       <section class="battle-board" [attr.aria-label]="'battle.turn' | t">
         <header>{{ 'battle.turn' | t }} {{ b.turno }}
@@ -100,7 +101,7 @@
       }
       <div class="workbench-grid">
         <label>{{ 'battle.format' | t }}
-          <select [(ngModel)]="formato">
+          <select [ngModel]="formato" (ngModelChange)="cambiarFormato($event)">
             @for (f of formatos; track f.id) { <option [value]="f.id">{{ f.name }}</option> }
           </select>
         </label>
@@ -112,16 +113,64 @@
           </select>
         </label>
       </div>
-      @if (esGeneracionAleatoria(formato)) {
+      @if (esGeneracionAleatoria(formato) || !esFormatoLibre(formato)) {
         <details>
           <summary>{{ 'battle.randomOptions' | t }}</summary>
-          <label>{{ 'battle.aroundSpecies' | t }} <input [(ngModel)]="especieAleatoria" maxlength="60" /></label>
+          <label>{{ 'battle.generatorMode' | t }}
+            <select [(ngModel)]="modo">
+              @for (modalidad of modalidades; track modalidad) {
+                @if ((modalidad === 'format') === !esFormatoLibre(formato)) {
+                  <option [value]="modalidad">{{ ('battle.generator.' + modalidad) | t }}</option>
+                }
+              }
+            </select>
+          </label>
+          @if (modo === 'mono') {
+            <label>{{ 'tipos.tipo' | t }}
+              <select [(ngModel)]="monotipo">
+                @for (tipo of tipos; track tipo) { <option [value]="tipo">{{ nombres.tipo(tipo) }}</option> }
+              </select>
+            </label>
+          }
+          @if (modo === 'generation') {
+            <label>{{ 'battle.generatorOrigin' | t }}
+              <select [(ngModel)]="origen">
+                @for (gen of origenes; track gen) {
+                  @if (gen <= +formato[3]) { <option [ngValue]="gen">{{ gen }}</option> }
+                }
+              </select>
+            </label>
+          }
+          @if (modo === 'weather') {
+            <label>{{ 'v2.weather' | t }}
+              <select [(ngModel)]="clima">
+                @for (opcion of climas; track opcion) { <option [value]="opcion">{{ ('battle.generator.' + opcion) | t }}</option> }
+              </select>
+            </label>
+          }
+          @if (modo === 'roles') {
+            <div class="workbench-grid">
+              @for (rol of roles; track $index) {
+                <label>{{ 'battle.generatorRole' | t }} {{ $index + 1 }}
+                  <select [(ngModel)]="roles[$index]">
+                    @for (opcion of rolesDisponibles; track opcion) {
+                      <option [value]="opcion">{{ ('battle.generator.' + opcion) | t }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+          }
+          <label>{{ (modo === 'species' ? 'battle.generatorRequiredSpecies' : 'battle.aroundSpecies') | t }}
+            <input [(ngModel)]="especieAleatoria" maxlength="60" />
+          </label>
           <label>{{ 'battle.seed' | t }} <input [(ngModel)]="semilla" maxlength="23" placeholder="1,2,3,4" /></label>
           <p>{{ 'battle.randomNote' | t }}</p>
         </details>
       }
       <div class="workbench-grid">
         @for (lado of ['izquierda', 'derecha']; track $index) {
+          @let destino = $first ? 'izquierda' : 'derecha';
           <section class="workbench-card">
             <h2>{{ ($first ? 'battle.player' : manual ? 'battle.player2' : 'battle.cpu') | t }}</h2>
             @if (equipos.length) {
@@ -132,11 +181,14 @@
                 </select>
               </label>
             }
-            @if (esGeneracionAleatoria(formato)) {
+            @if (esGeneracionAleatoria(formato) || !esFormatoLibre(formato)) {
               <div class="workbench-actions">
-                <button type="button" [disabled]="ocupado()" (click)="generar($first ? 'izquierda' : 'derecha')">
+                <button type="button" [disabled]="ocupado()" (click)="generar(destino)">
                   {{ 'battle.generate' | t }}
                 </button>
+                @if (generados()[destino]?.texto === this[destino]) {
+                  <button type="button" [disabled]="ocupado()" (click)="guardarGenerado(destino)">{{ 'battle.generatorSave' | t }}</button>
+                }
               </div>
             }
             <label>{{ 'battle.text' | t }}

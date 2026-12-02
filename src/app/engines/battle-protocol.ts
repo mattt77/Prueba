@@ -40,6 +40,25 @@ export function esGeneracionAleatoria(formato: string) {
   return /^gen[789]customgame$/.test(formato);
 }
 
+export const MODOS_GENERACION = ['random', 'balanced', 'mono', 'generation', 'format', 'species',
+  'offense', 'defense', 'weather', 'roles'] as const;
+export const CLIMAS_GENERACION = ['rain', 'sun', 'sand', 'snow'] as const;
+export const ROLES_GENERACION = ['physical', 'special', 'wall', 'support'] as const;
+export type ModoGeneracion = typeof MODOS_GENERACION[number];
+export type ClimaGeneracion = typeof CLIMAS_GENERACION[number];
+export type RolGeneracion = typeof ROLES_GENERACION[number];
+
+export interface GeneracionEquipo {
+  formato: string;
+  especie: string;
+  semilla: string;
+  modo: ModoGeneracion;
+  monotipo: string;
+  origen: number;
+  clima: ClimaGeneracion;
+  roles?: RolGeneracion[];
+}
+
 export interface GrupoAcciones {
   posicion: number;
   nombre: string;
@@ -108,7 +127,7 @@ export interface LoteBatallas {
 export type PeticionBatalla =
   | ({ tipo: 'start' } & ConfiguracionBatalla)
   | ({ tipo: 'simulate'; cantidad: number } & ConfiguracionBatalla)
-  | { tipo: 'random'; lado: 'izquierda' | 'derecha'; formato: string; especie: string; semilla: string }
+  | ({ tipo: 'random'; lado: 'izquierda' | 'derecha' } & GeneracionEquipo)
   | { tipo: 'format'; formato: string }
   | { tipo: 'validate'; formato: string; texto: string }
   | { tipo: 'action'; comando: string };
@@ -121,7 +140,7 @@ export interface FichaFormato {
 
 export type RespuestaBatalla =
   | { tipo: 'state'; estado: EstadoBatalla }
-  | { tipo: 'random'; lado: 'izquierda' | 'derecha'; texto: string }
+  | { tipo: 'random'; lado: 'izquierda' | 'derecha'; texto: string; modo: ModoGeneracion; formato: string }
   | { tipo: 'progress'; lote: LoteBatallas }
   | { tipo: 'format'; ficha: FichaFormato }
   | { tipo: 'validation'; problemas: string[] }

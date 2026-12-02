@@ -1,6 +1,7 @@
-import { Teams, toID, PRNGSeed } from '@pkmn/sim';
+import { Teams, PRNGSeed } from '@pkmn/sim';
 import { fichaFormato, MotorBatalla, validarEquipo } from '../engines/battle-engine';
-import { LoteBatallas, PeticionBatalla, RespuestaBatalla, esGeneracionAleatoria } from '../engines/battle-protocol';
+import { LoteBatallas, PeticionBatalla, RespuestaBatalla, esFormatoLibre, esGeneracionAleatoria } from '../engines/battle-protocol';
+import { componerEquipo } from '../engines/team-generator';
 
 let batalla: MotorBatalla | undefined;
 let manual = false;
@@ -10,23 +11,16 @@ addEventListener('message', async ({ data }: MessageEvent<PeticionBatalla>) => {
   try {
     if (data.tipo === 'random') {
       const { TeamGenerators } = await import('@pkmn/randoms');
-      if (!esGeneracionAleatoria(data.formato)) throw new Error('battle.formatError');
+      fichaFormato(data.formato);
+      const libre = esFormatoLibre(data.formato);
+      if (data.modo === 'format' ? libre : !esGeneracionAleatoria(data.formato)) throw new Error('battle.formatError');
       const semilla = data.semilla.trim();
       if (semilla && (!/^\d{1,5}(,\d{1,5}){3}$/.test(semilla) ||
         semilla.split(',').some((n) => Number(n) > 65535))) throw new Error('battle.invalidSeed');
-      const generador = TeamGenerators.getTeamGenerator(data.formato.replace('customgame', 'randombattle'),
+      const generador = TeamGenerators.getTeamGenerator(data.formato.slice(0, 4) + 'randombattle',
         semilla ? semilla as PRNGSeed : undefined);
-      const especie = toID(data.especie);
-      let texto = '';
-      for (let i = 0; i < (especie ? 100 : 1); i++) {
-        const equipo = generador.getTeam();
-        if (!especie || equipo.some((m) => toID(m.species) === especie)) {
-          texto = Teams.export(equipo);
-          break;
-        }
-      }
-      if (!texto) throw new Error('battle.randomNotFound');
-      respuesta = { tipo: 'random', lado: data.lado, texto };
+      const texto = Teams.export(componerEquipo(data, generador));
+      respuesta = { tipo: 'random', lado: data.lado, texto, modo: data.modo, formato: data.formato };
     } else if (data.tipo === 'simulate') {
       if (!Number.isInteger(data.cantidad) || data.cantidad < 1 || data.cantidad > 100) {
         throw new Error('battle.batchError');

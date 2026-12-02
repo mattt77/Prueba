@@ -36,7 +36,7 @@ describe('Motores competitivos', () => {
   });
 
   it('ejecuta acciones reales y finaliza por rendición', () => {
-    const motor = new MotorBatalla('gen9customgame', pikachu, blastoise, 'easy');
+    const motor = new MotorBatalla('gen9customgame', pikachu, blastoise.replace('- Surf', '- Tackle'), 'easy');
     try {
       const inicial = motor.estado();
       expect(inicial.turno).toBe(1);

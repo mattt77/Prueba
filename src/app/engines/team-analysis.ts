@@ -13,7 +13,7 @@ export function defensa(tipos: string[][], servicio: Pick<TiposService, 'resumen
 }
 
 export function recomendar(tipos: string[][], candidatos: PokemonDetalle[], bloqueos: boolean[],
-  servicio: Pick<TiposService, 'resumenEquipo'>, peso: number) {
+  servicio: Pick<TiposService, 'resumenEquipo'>, peso: number, usos = new Map<string | number, number>()) {
   const inicial = defensa(tipos, servicio, peso);
   return candidatos.flatMap((pokemon) => {
     const posiciones = tipos.length < 6 ? [tipos.length] : tipos.flatMap((_, i) => bloqueos[i] ? [] : [i]);
@@ -23,11 +23,15 @@ export function recomendar(tipos: string[][], candidatos: PokemonDetalle[], bloq
       const final = defensa(nuevo, servicio, peso);
       return {
         pokemon, posicion, final, mejora: final.puntuacion - inicial.puntuacion,
+        uso: usos.get(pokemon.name) ?? usos.get(pokemon.id),
         cubre: inicial.sinRespuesta.filter((t) => !final.sinRespuesta.some((nuevo) => nuevo.tipo === t.tipo)),
         pierde: final.sinRespuesta.filter((t) => !inicial.sinRespuesta.some((previo) => previo.tipo === t.tipo)),
       };
     }).sort((a, b) => b.mejora - a.mejora).slice(0, 1);
-  }).filter((opcion) => opcion.mejora > 0).sort((a, b) => b.mejora - a.mejora).slice(0, 5);
+  }).filter((opcion) => opcion.mejora > 0).sort((a, b) => {
+    const puntos = (opcion: typeof a) => opcion.mejora + (opcion.uso ?? 0) * 10;
+    return puntos(b) - puntos(a);
+  }).slice(0, 5);
 }
 
 const funciones: Record<string, Set<string>> = {

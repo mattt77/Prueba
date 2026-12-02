@@ -1,6 +1,7 @@
 import { LogrosService } from '../services/logros.service';
 import { TIPOS } from '../services/tipos.service';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { DatePipe, PercentPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
@@ -13,6 +14,7 @@ import { especieShowdown } from '../utils/showdown';
 import { CLAVES_STATS, ClaveStat, Equipo, MiembroEquipo, Stats } from '../models/equipo.model';
 import { NATURALEZAS } from '../utils/competitivo';
 import { NombresService } from '../services/nombres.service';
+import { DatosMetajuego, FORMATOS_META, FormatoMeta, MetajuegoService, UsoPokemon } from '../services/metajuego.service';
 
 function deMiembro(m: MiembroEquipo): PokemonCalculo {
   return { ...participante(), nombre: especieShowdown(m.name), miembro: m,
@@ -25,7 +27,7 @@ function participante(): PokemonCalculo {
 
 @Component({
   selector: 'app-tools',
-  imports: [FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe],
+  imports: [DatePipe, PercentPipe, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe],
   templateUrl: './tools.page.html',
 })
 export class ToolsPage implements OnInit, OnDestroy {
@@ -33,6 +35,11 @@ export class ToolsPage implements OnInit, OnDestroy {
   opciones: { label: string; miembro: MiembroEquipo }[] = [];
   grupos: Equipo[] = [];
   grupo = '';
+  formatoMeta: FormatoMeta = 'gen9ou';
+  readonly formatosMeta = FORMATOS_META;
+  readonly estadisticasMeta = signal<DatosMetajuego | null>(null);
+  readonly cargandoMeta = signal(false);
+  readonly errorMeta = signal(false);
   naturalezas = NATURALEZAS;
   generaciones: GenerationNum[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   gen: GenerationNum = 9;
@@ -56,7 +63,27 @@ export class ToolsPage implements OnInit, OnDestroy {
   private reloj?: ReturnType<typeof setTimeout>;
   readonly calculando = signal(false);
 
-  constructor(private equipos: EquipoService, public nombres: NombresService, private ruta: ActivatedRoute, private logros: LogrosService) {}
+  constructor(private equipos: EquipoService, public nombres: NombresService, private ruta: ActivatedRoute,
+    private logros: LogrosService, private metajuego: MetajuegoService) {}
+
+  async cargarMetajuego() {
+    if (this.cargandoMeta()) return;
+    this.cargandoMeta.set(true);
+    this.errorMeta.set(false);
+    this.estadisticasMeta.set(null);
+    try { this.estadisticasMeta.set(await this.metajuego.cargar(this.formatoMeta)); }
+    catch { this.errorMeta.set(true); }
+    finally { this.cargandoMeta.set(false); }
+  }
+
+  prepararAmenaza(pokemon: UsoPokemon, movimiento: string, formato: FormatoMeta) {
+    this.cancelar();
+    this.lados[0] = { ...participante(), nombre: pokemon.especie,
+      nivel: formato === 'gen9vgc2025' ? 50 : 100 };
+    this.gen = Number(formato[3]) as GenerationNum;
+    this.movimientos = movimiento;
+    this.salida.set(null);
+  }
 
   ngOnInit() {
     this.ionViewWillEnter();

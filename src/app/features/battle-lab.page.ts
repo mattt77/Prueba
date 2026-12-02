@@ -4,17 +4,24 @@ import { descargarArchivo } from '../utils/descargar-archivo';
 import { quitarImagenRota } from '../utils/tipos';
 import { ExperienciaService } from '../services/experiencia.service';
 import { Replay, ReplayFrame, ReplayStore } from '../core/replay-store';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
-import { Combatiente, DificultadCPU, EstadoBatalla, EscenarioBatalla, LoteBatallas, esFormatoLibre, esGeneracionAleatoria, FORMATOS, PeticionBatalla, RespuestaBatalla } from '../engines/battle-protocol';
+import { CLIMAS_GENERACION, Combatiente, DificultadCPU, EstadoBatalla, EscenarioBatalla, LoteBatallas,
+  MODOS_GENERACION, ModoGeneracion, ClimaGeneracion, esFormatoLibre, esGeneracionAleatoria, FORMATOS, PeticionBatalla,
+  RespuestaBatalla, ROLES_GENERACION, RolGeneracion } from '../engines/battle-protocol';
 import { TraducirPipe } from '../pipes/traducir.pipe';
 import { EquipoService } from '../services/equipo.service';
 import { IdiomaService } from '../services/idioma.service';
 import { ShowdownService } from '../services/showdown.service';
 import { Equipo } from '../models/equipo.model';
+import { TIPOS } from '../services/tipos.service';
+import { NombresService } from '../services/nombres.service';
+
+type Lado = 'izquierda' | 'derecha';
+type EquipoGenerado = Extract<RespuestaBatalla, { tipo: 'random' }>;
 
 @Component({
   selector: 'app-battle-lab',
@@ -29,6 +36,19 @@ export class BattleLabPage implements OnInit, OnDestroy {
   entrenamiento = false;
   manual = false;
   readonly esGeneracionAleatoria = esGeneracionAleatoria;
+  readonly esFormatoLibre = esFormatoLibre;
+  readonly modalidades = MODOS_GENERACION;
+  readonly climas = CLIMAS_GENERACION;
+  readonly rolesDisponibles = ROLES_GENERACION;
+  readonly roles: RolGeneracion[] = ['physical', 'special', 'wall', 'support', 'wall', 'support'];
+  readonly tipos = TIPOS;
+  readonly origenes = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  modo: ModoGeneracion = 'random';
+  clima: ClimaGeneracion = 'rain';
+  monotipo = 'water';
+  origen = 1;
+  readonly generados = signal<Partial<Record<Lado, EquipoGenerado>>>({});
+  readonly mensajeGenerador = signal('');
   especieAleatoria = '';
   semilla = '';
   velocidad = 1;
@@ -60,17 +80,55 @@ export class BattleLabPage implements OnInit, OnDestroy {
   private worker?: Worker;
   private tiempo?: ReturnType<typeof setTimeout>;
 
-  constructor(private equipoService: EquipoService, private showdown: ShowdownService, public idioma: IdiomaService, private replays: ReplayStore, private ruta: ActivatedRoute, private experiencia: ExperienciaService, private logros: LogrosService) {}
+  constructor(private equipoService: EquipoService, private showdown: ShowdownService, public idioma: IdiomaService,
+    private replays: ReplayStore, private ruta: ActivatedRoute, private experiencia: ExperienciaService,
+    private logros: LogrosService, public nombres: NombresService, private cambios: ChangeDetectorRef) {}
 
-  ngOnInit() { this.ionViewWillEnter(); void this.cargarHistorial(); }
+  ngOnInit() {
+    this.ionViewWillEnter();
+    void this.cargarHistorial();
+    this.nombres.cargar().subscribe({ next: () => this.cambios.markForCheck(), error: () => undefined });
+  }
   ionViewWillEnter() {
     this.equipos = this.equipoService.listar().filter((e) => e.miembros.length > 0);
     const equipo = this.ruta.snapshot.queryParamMap.get('equipo');
     if (equipo && !this.batalla() && !this.ocupado()) this.cargar(equipo, 'izquierda');
   }
 
-  generar(lado: 'izquierda' | 'derecha') {
-    this.enviar({ tipo: 'random', lado, formato: this.formato, especie: this.especieAleatoria, semilla: this.semilla });
+  cambiarFormato(formato: string) {
+    this.formato = formato;
+    this.modo = esFormatoLibre(formato) ? 'random' : 'format';
+    this.origen = Math.min(this.origen, Number(formato[3]));
+  }
+
+  generar(lado: Lado) {
+    this.mensajeGenerador.set('');
+    this.enviar({ tipo: 'random', lado, formato: this.formato, especie: this.especieAleatoria, semilla: this.semilla,
+      modo: this.modo, clima: this.clima, monotipo: this.monotipo, origen: this.origen, roles: this.roles });
+  }
+
+  async guardarGenerado(lado: Lado) {
+    const resultado = this.generados()[lado];
+    if (this.ocupado() || !resultado || resultado.texto !== this[lado]) return;
+    this.error.set('');
+    this.mensajeGenerador.set('');
+    this.ocupado.set(true);
+    try {
+      const miembros = await this.showdown.importar(resultado.texto);
+      const equipo: Equipo = {
+        id: crypto.randomUUID(), miembros, actualizado: Date.now(),
+        nombre: this.idioma.t('battle.generatorPrefix') + ' · ' + this.idioma.t('battle.generator.' + resultado.modo),
+        formato: miembros.some((m) => m.tera) ? 'tera' : undefined,
+        formatoCompetitivo: resultado.formato,
+      };
+      const cantidad = this.equipoService.agregarColeccion([equipo]);
+      this.equipos = this.equipoService.listar().filter((e) => e.miembros.length > 0);
+      this.mensajeGenerador.set(cantidad ? 'battle.generatorSaved' : 'battle.generatorDuplicate');
+    } catch {
+      this.error.set('battle.generatorSaveError');
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 
   cargar(id: string, lado: 'izquierda' | 'derecha') {
@@ -78,7 +136,7 @@ export class BattleLabPage implements OnInit, OnDestroy {
     if (!equipo) return;
     this[lado] = this.showdown.exportar(equipo);
     const formato = equipo.formatoCompetitivo;
-    if (lado === 'izquierda' && formato && FORMATOS.some((opcion) => opcion.id === formato)) this.formato = formato;
+    if (lado === 'izquierda' && formato && FORMATOS.some((opcion) => opcion.id === formato)) this.cambiarFormato(formato);
   }
 
   private configuracion() {
@@ -231,7 +289,10 @@ export class BattleLabPage implements OnInit, OnDestroy {
             return;
           }
           this.ocupado.set(false);
-          if (data.tipo === 'random') this[data.lado] = data.texto;
+          if (data.tipo === 'random') {
+            this[data.lado] = data.texto;
+            this.generados.update((anteriores) => ({ ...anteriores, [data.lado]: data }));
+          }
           else if (data.tipo === 'state') {
             if (this.batalla()?.solicitud !== data.estado.solicitud) {
               for (const posicion of Object.keys(this.elecciones)) delete this.elecciones[+posicion];

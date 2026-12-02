@@ -1,6 +1,7 @@
 import { NavController } from '@ionic/angular';
 import { IdiomaService } from '../services/idioma.service';
 import { Component, signal } from '@angular/core';
+import { DatePipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { catchError, firstValueFrom, from, map, mergeMap, of, toArray } from 'rxjs';
@@ -13,10 +14,11 @@ import { NombresService } from '../services/nombres.service';
 import { PokeApiService } from '../services/poke-api.service';
 import { PokemonService } from '../services/pokemon.service';
 import { TiposService } from '../services/tipos.service';
+import { DatosMetajuego, FORMATOS_META, FormatoMeta, MetajuegoService } from '../services/metajuego.service';
 
 @Component({
   selector: 'app-analysis',
-  imports: [FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe],
+  imports: [DatePipe, PercentPipe, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, TraducirPipe],
   templateUrl: './analysis.page.html',
 })
 export class AnalysisPage {
@@ -25,6 +27,10 @@ export class AnalysisPage {
   bloqueos: boolean[] = [];
   peso = 3;
   candidatos = '';
+  formatoMeta: FormatoMeta | '' = '';
+  readonly formatosMeta = FORMATOS_META;
+  readonly estadisticasMeta = signal<DatosMetajuego | null>(null);
+  readonly errorMeta = signal(false);
   readonly ocupado = signal(false);
   readonly error = signal(false);
   readonly inicial = signal<ReturnType<typeof defensa> | null>(null);
@@ -33,12 +39,16 @@ export class AnalysisPage {
   readonly opciones = signal<ReturnType<typeof recomendar>>([]);
 
   constructor(private equiposService: EquipoService, private tipos: TiposService,
-    private pokemon: PokemonService, public nombres: NombresService, private api: PokeApiService, private idioma: IdiomaService, private nav: NavController) {}
+    private pokemon: PokemonService, public nombres: NombresService, private api: PokeApiService, private idioma: IdiomaService,
+    private nav: NavController, private metajuego: MetajuegoService) {}
 
   ionViewWillEnter() { this.equipos = this.equiposService.listar().filter((e) => e.miembros.length > 0); }
 
   seleccionar(id: string) {
     this.equipo = this.equipos.find((e) => e.id === id);
+    this.formatoMeta = '';
+    this.estadisticasMeta.set(null);
+    this.errorMeta.set(false);
     this.bloqueos = this.equipo?.miembros.map(() => false) ?? [];
     this.inicial.set(null);
     this.opciones.set([]);
@@ -67,6 +77,8 @@ export class AnalysisPage {
     const tipos = equipo.miembros.map((m) => m.tipos);
     this.ocupado.set(true);
     this.error.set(false);
+    this.errorMeta.set(false);
+    this.estadisticasMeta.set(null);
     this.opciones.set([]);
     this.funciones.set([]);
     this.cobertura.set([]);
@@ -87,6 +99,18 @@ export class AnalysisPage {
       const ocupados = new Set(equipo.miembros.map((m) => m.name));
       const ingresados = [...new Set(this.candidatos.toLowerCase().split(',').map((p) => p.trim().replace(/\s+/g, '-')).filter(Boolean))].slice(0, 12);
       let lista: (string | number)[] = ingresados;
+      const usos = new Map<string | number, number>();
+      if (this.formatoMeta) {
+        try {
+          const datosMeta = await this.metajuego.cargar(this.formatoMeta);
+          this.estadisticasMeta.set(datosMeta);
+          for (const fila of datosMeta.pokemon) {
+            const clave = fila.especie.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
+            if (!ocupados.has(clave)) usos.set(clave, fila.uso);
+          }
+          if (!lista.length) lista = [...usos.keys()].slice(0, 12);
+        } catch { this.errorMeta.set(true); }
+      }
       if (!lista.length) {
         const tiposCandidatos = this.tipos.efectividades([]).map((e) => e.tipo).sort((a, b) =>
           inicial.sinRespuesta.filter((t) => this.tipos.multiplicador(t.tipo, [b]) < 1).length -
@@ -103,7 +127,7 @@ export class AnalysisPage {
         this.pokemon.getDetalle(id).pipe(catchError(() => of(null))), 3), toArray()));
       const existentes = resultados.filter((p): p is PokemonDetalle => p !== null && !ocupados.has(p.name));
       this.error.set(resultados.some((p) => !p) || fichas.some((m) => !m));
-      this.opciones.set(recomendar(tipos, existentes, this.bloqueos, this.tipos, this.peso));
+      this.opciones.set(recomendar(tipos, existentes, this.bloqueos, this.tipos, this.peso, usos));
     } catch { this.error.set(true); }
     finally { this.ocupado.set(false); }
   }

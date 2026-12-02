@@ -22,6 +22,36 @@
           @for (equipo of grupos; track equipo.id) { <option [value]="equipo.id">{{ equipo.nombre }}</option> }
         </select>
       </label>
+      <details>
+        <summary>{{ 'meta.threats' | t }}</summary>
+        <p>{{ 'meta.threatNote' | t }}</p>
+        <label>{{ 'meta.format' | t }}
+          <select [(ngModel)]="formatoMeta" [disabled]="cargandoMeta()">
+            @for (f of formatosMeta; track f) { <option [value]="f">{{ f }}</option> }
+          </select>
+        </label>
+        <div class="workbench-actions">
+          <button type="button" [disabled]="cargandoMeta()" (click)="cargarMetajuego()">{{ 'meta.load' | t }}</button>
+        </div>
+        @if (cargandoMeta()) { <p role="status">{{ 'comun.cargando' | t }}</p> }
+        @if (errorMeta()) { <p role="status">{{ 'meta.error' | t }}</p> }
+        @if (estadisticasMeta(); as meta) {
+          <p><a [href]="meta.fuente" target="_blank" rel="noopener noreferrer">Smogon / pkmn</a> · {{ meta.formato }} ·
+            {{ meta.batallas }} {{ 'meta.battles' | t }} · {{ 'meta.retrieved' | t }} {{ meta.consultado | date:'yyyy-MM-dd' }}</p>
+          @for (rival of meta.pokemon.slice(0, 12); track rival.especie) {
+            <details>
+              <summary>{{ rival.especie }} · {{ rival.uso | percent:'1.1-2' }}</summary>
+              <ul>
+                @for (mov of rival.movimientos; track mov.nombre) {
+                  <li><button type="button" (click)="prepararAmenaza(rival, mov.nombre, meta.formato)">
+                    {{ mov.nombre }} · {{ mov.uso | percent:'1.1-2' }}
+                  </button></li>
+                }
+              </ul>
+            </details>
+          }
+        }
+      </details>
     }
     <div class="workbench-grid">
       @for (lado of (modo === 'threat' ? lados.slice(0, 1) : lados); track $index) {

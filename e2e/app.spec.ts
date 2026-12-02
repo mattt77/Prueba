@@ -427,3 +427,74 @@ test('la búsqueda global abre una ficha y guarda el historial', async ({ page }
   await page.getByRole('button', { name: 'Eliminar bulbasaur', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Consultas recientes' })).toHaveCount(0);
 });
+
+test('genera un monotipo con semilla y valida un equipo para OU', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  await page.goto('/tabs/battle');
+  await page.getByText('Generador de equipos', { exact: true }).click();
+  await page.getByLabel('Modalidad de generación').selectOption('mono');
+  await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption('water');
+  await page.getByLabel(/Semilla de cuatro enteros/).fill('1,2,3,4');
+  const equipo = page.getByLabel('Equipo en formato Showdown').first();
+  await page.getByRole('button', { name: 'Generar equipo', exact: true }).first().click();
+  await expect(equipo).toHaveValue(/Ability:/, { timeout: 20_000 });
+  const monotipo = await equipo.inputValue();
+  expect(monotipo.match(/^Ability:/gm)).toHaveLength(6);
+  await expect(page.getByRole('button', { name: 'Guardar en Mis equipos' })).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Formato', exact: true }).selectOption('gen9ou');
+  await expect(page.getByLabel('Modalidad de generación')).toHaveValue('format');
+  await page.getByRole('button', { name: 'Generar equipo', exact: true }).first().click();
+  await expect(equipo).not.toHaveValue(monotipo, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Comprobar legalidad' }).click();
+  await expect(page.getByText('El equipo cumple el formato seleccionado.')).toBeVisible();
+});
+
+test('carga un movimiento frecuente como escenario editable de amenazas', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  const endpoint = 'https://raw.githubusercontent.com/pkmn/smogon/main/data/stats/gen9ou.json';
+  await page.route(endpoint, async (route) => {
+    if (process.env['META_LIVE']) {
+      const { stdout } = await promisify(execFile)('curl', ['--fail', '--silent', '--show-error', '--max-time', '12', endpoint],
+        { maxBuffer: 10 * 1024 * 1024 });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: stdout });
+    } else {
+      await route.fulfill({ json: { battles: 200, pokemon: {
+        'Great Tusk': { usage: { weighted: 0.3049 }, moves: { 'Headlong Rush': 0.7 } },
+      } } });
+    }
+  });
+  await page.goto('/tabs/tools?modo=threat');
+  await page.getByText('Amenazas potenciales por formato', { exact: true }).click();
+  await page.getByRole('button', { name: 'Consultar estadísticas de uso' }).click();
+  await expect(page.getByRole('link', { name: 'Smogon / pkmn' })).toHaveAttribute('href', endpoint);
+  const primero = page.locator('details > summary').filter({ hasText: /^Great Tusk · / });
+  await primero.click();
+  const movimiento = page.getByRole('button', { name: /^Headlong Rush ·/ });
+  await movimiento.click();
+  await expect(page.getByLabel('Pokémon o forma (nombre Showdown)', { exact: true })).toHaveValue('Great Tusk');
+  await expect(page.getByLabel('Movimientos separados por comas (máx. 4)')).toHaveValue('Headlong Rush');
+});
+
+test('guarda un equipo monotipo generado y lo encuentra en el constructor', async ({ page }) => {
+  test.skip(!process.env['POKEAPI_LIVE'], 'Validación de sets históricos y formas con PokéAPI real bajo demanda');
+  test.setTimeout(70_000);
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await page.route('https://pokeapi.co/api/v2/**', async (route) => {
+    const { stdout } = await promisify(execFile)('curl',
+      ['--fail', '--silent', '--show-error', '--max-time', '12', route.request().url()],
+      { maxBuffer: 8 * 1024 * 1024 });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: stdout });
+  });
+  await page.goto('/tabs/battle');
+  await page.getByText('Generador de equipos', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Modalidad de generación' }).selectOption('mono');
+  await page.getByLabel(/Semilla de cuatro enteros/).fill('1,2,3,4');
+  await page.getByRole('button', { name: 'Generar equipo', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Guardar en Mis equipos' }).click({ timeout: 20_000 });
+  await expect(page.getByText('Equipo añadido a Mis equipos.')).toBeVisible({ timeout: 40_000 });
+  await page.locator('ion-tab-button[tab=tab2]').click();
+  await expect(page.getByRole('heading', { name: 'Generado · Monotipo' })).toBeVisible();
+});
