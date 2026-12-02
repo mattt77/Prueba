@@ -5,9 +5,10 @@ import { TIPOS, TiposService } from '../services/tipos.service';
 import { NombresService } from '../services/nombres.service';
 import { ESTILO_TIPO, quitarImagenRota } from '../utils/tipos';
 import { idDeReferencia } from '../models/poke-api.model';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import {
   InfiniteScrollCustomEvent,
+  IonContent,
   ModalController,
   SearchbarCustomEvent,
   SegmentCustomEvent,
@@ -47,6 +48,30 @@ export class Tab1Page implements OnInit, OnDestroy {
   private carga?: Subscription;
   private tarjetas?: Subscription;
   private adicionales = new Subscription();
+  @ViewChild(IonContent) private contenido?: IonContent;
+  private cuadricula?: HTMLElement;
+  private desplazamiento?: HTMLElement;
+  private observador?: ResizeObserver;
+  desde = 0;
+  private hasta = 12;
+  readonly altoFila = 192;
+  columnas = 2;
+
+  @ViewChild('cuadricula') set cuadrar(ref: ElementRef<HTMLElement> | undefined) {
+    this.observador?.disconnect();
+    this.cuadricula = ref?.nativeElement;
+    if (!this.cuadricula) return;
+    if (typeof ResizeObserver !== 'undefined') {
+      this.observador = new ResizeObserver(() => this.actualizarVentana());
+      this.observador.observe(this.cuadricula);
+    }
+    void this.contenido?.getScrollElement?.().then((elemento) => {
+      if (ref?.nativeElement !== this.cuadricula) return;
+      this.desplazamiento = elemento;
+      this.observador?.observe(elemento);
+      this.actualizarVentana();
+    });
+  }
 
   pokemons: PokemonItem[] = [];
   filtrados: PokemonItem[] = [];
@@ -87,6 +112,7 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   ionViewDidEnter() {
+    this.actualizarVentana();
     const params = this.ruta.snapshot.queryParamMap;
     const ficha = Number(params.get('ficha'));
     const nombre = params.get('nombre');
@@ -97,7 +123,56 @@ export class Tab1Page implements OnInit, OnDestroy {
   }
 
   get visibles(): PokemonItem[] {
-    return this.filtrados.slice(0, this.mostrados);
+    return this.filtrados.slice(this.desde, this.hasta);
+  }
+
+  get espacioAntes(): number {
+    return Math.floor(this.desde / this.columnas) * this.altoFila;
+  }
+
+  get altoCuadricula(): number {
+    return Math.ceil(Math.min(this.mostrados, this.filtrados.length) / this.columnas) * this.altoFila;
+  }
+
+  actualizarVentana(index?: number) {
+    if (!this.cuadricula || !this.desplazamiento || this.cargando || this.error || !this.cuadricula.clientWidth) return;
+    const ancho = this.cuadricula.clientWidth;
+    const columnas = ancho < 576 ? 2 : ancho < 768 ? 3 : ancho < 992 ? 4 : 6;
+    const rect = this.cuadricula.getBoundingClientRect();
+    const ventana = this.desplazamiento.getBoundingClientRect();
+    const primera = index === undefined
+      ? Math.max(0, Math.floor((ventana.top - rect.top) / this.altoFila))
+      : Math.floor(index / columnas);
+    const filas = Math.ceil(ventana.height / this.altoFila);
+    const limite = Math.min(this.mostrados, this.filtrados.length);
+    const desde = Math.min(Math.max(0, primera - 2) * columnas,
+      Math.max(0, Math.ceil(limite / columnas) - filas) * columnas);
+    const hasta = Math.min(limite, (primera + filas + 3) * columnas);
+    if (desde === this.desde && hasta === this.hasta && columnas === this.columnas) return;
+    this.columnas = columnas;
+    this.desde = desde;
+    this.hasta = hasta;
+    this.cargarTiposVisibles();
+    this.cdr.markForCheck();
+  }
+
+  recorrerTarjetas(evento: KeyboardEvent) {
+    if (evento.key !== 'Tab') return;
+    const tarjeta = (evento.target as HTMLElement).closest<HTMLButtonElement>('button[data-posicion]');
+    if (!tarjeta) return;
+    const pos = Number(tarjeta.dataset['posicion']);
+    const siguiente = pos + (evento.shiftKey ? -1 : 1);
+    if (siguiente < 0 || siguiente >= this.filtrados.length || (siguiente >= this.desde && siguiente < this.hasta)) return;
+    evento.preventDefault();
+    if (siguiente >= this.mostrados) this.mostrados += 30;
+    this.actualizarVentana(siguiente);
+    this.cdr.detectChanges();
+    const destino = this.cuadricula?.querySelector<HTMLButtonElement>(`[data-posicion="${siguiente}"]`);
+    if (!destino || !this.cuadricula || !this.desplazamiento) return;
+    const inicio = this.cuadricula.getBoundingClientRect().top - this.desplazamiento.getBoundingClientRect().top;
+    const fila = Math.floor(siguiente / this.columnas);
+    this.desplazamiento.scrollTo({ top: this.desplazamiento.scrollTop + inicio + fila * this.altoFila, behavior: 'instant' });
+    destino.focus({ preventScroll: true });
   }
 
   get hayMas(): boolean {
@@ -142,7 +217,7 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   cargarMas(ev: InfiniteScrollCustomEvent) {
     this.mostrados += 30;
-    this.cargarTiposVisibles();
+    this.actualizarVentana();
     void ev.target.complete();
   }
   async abrirDetalle(pokemon: PokemonItem) {
@@ -172,6 +247,7 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.carga?.unsubscribe();
     this.tarjetas?.unsubscribe();
     this.adicionales.unsubscribe();
+    this.observador?.disconnect();
   }
 
   private cargarTiposVisibles() {
@@ -179,9 +255,10 @@ export class Tab1Page implements OnInit, OnDestroy {
     this.tarjetas = from(this.visibles.filter((p) => !this.tiposPorId[p.id])).pipe(
       mergeMap((p) => this.pokemonService.getDetalle(p.id).pipe(
         map((d) => ({ id: p.id, tipos: d.tipos })),
-        catchError(() => of({ id: p.id, tipos: [] })),
+        catchError(() => of(null)),
       ), 4),
     ).subscribe((dato) => {
+      if (!dato) return;
       this.tiposPorId[dato.id] = dato.tipos;
       this.cdr.markForCheck();
     });
@@ -193,10 +270,16 @@ export class Tab1Page implements OnInit, OnDestroy {
 
   private aplicarFiltro() {
     this.mostrados = 30;
+    this.desde = 0;
+    this.hasta = 12;
+    if (this.desplazamiento) this.desplazamiento.scrollTop = 0;
     this.filtrados = this.pokemons.filter(
       (p) => this.normalizar(p.name).includes(this.texto) || String(p.id) === this.texto.replace(/^#?0*/, '')
     );
     if (this.ordenarNombre) this.filtrados.sort((a, b) => a.name.localeCompare(b.name));
-    if (!this.cargando) this.cargarTiposVisibles();
+    if (!this.cargando) {
+      this.cargarTiposVisibles();
+      this.actualizarVentana();
+    }
   }
 }

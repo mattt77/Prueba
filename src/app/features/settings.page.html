@@ -69,9 +69,12 @@
       <h2>{{ 'download.title' | t }}</h2>
       <p>{{ 'download.note' | t }}</p>
       <label>{{ 'v2.generation' | t }}
-        <select [(ngModel)]="generacion" [disabled]="descargando()">
+        <select [ngModel]="generacion" (ngModelChange)="elegirGeneracion($event)" [disabled]="descargando()">
           @for (g of generaciones; track g) { <option [ngValue]="g">Gen {{ g }}</option> }
         </select>
+      </label>
+      <label class="workbench-toggle">
+        <input type="checkbox" [(ngModel)]="incluirIlustraciones" [disabled]="descargando()" /> {{ 'download.art' | t }}
       </label>
       <div class="workbench-actions">
         <button type="button" [disabled]="descargando()" (click)="descargarGeneracion()">{{ 'download.start' | t }}</button>
@@ -87,7 +90,7 @@
       }
       @for (g of descargas(); track g.id) {
         <div class="workbench-actions">
-          <span>{{ tituloDescarga(g) }} @if (esPaquete(g)) { · {{ g.cantidad }} Pokémon } · {{ g.bytes / 1048576 | number:"1.1-2" }} MiB</span>
+          <span>{{ tituloDescarga(g) }} @if (esPaquete(g)) { · {{ g.cantidad }} Pokémon @if (g.ilustraciones) { · {{ g.ilustraciones }} {{ 'download.artCount' | t }} } } · {{ g.bytes / 1048576 | number:"1.1-2" }} MiB</span>
           <button type="button" [disabled]="descargando()" (click)="quitarDescarga(g.id)">{{ 'download.remove' | t }} {{ tituloDescarga(g) }}</button>
         </div>
       }

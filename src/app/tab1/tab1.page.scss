@@ -43,3 +43,27 @@ ion-grid { max-width: 78rem; }
 .tarjeta-tipos { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; }
 
 .filtros ion-select { flex: 1 1 6rem; width: auto; min-width: 6rem; max-width: 14rem; }
+
+.cuadricula {
+  max-width: 78rem;
+  margin-inline: auto;
+}
+
+ion-content::part(scroll) { overflow-anchor: none; }
+
+.ventana {
+  display: grid;
+  grid-template-columns: repeat(var(--catalogo-columnas), minmax(0, 1fr));
+  grid-auto-rows: var(--catalogo-fila);
+  overflow-anchor: none;
+}
+
+.ventana .tarjeta {
+  width: auto;
+  min-height: 0;
+  margin: 4px;
+}
+
+.ventana .tarjeta img {
+  max-width: 100%;
+}

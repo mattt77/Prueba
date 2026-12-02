@@ -39,7 +39,7 @@
   }
 </ion-header>
 
-<ion-content>
+<ion-content [scrollEvents]="vista === 'pokedex'" (ionScroll)="actualizarVentana()">
 @if (vista === 'tipos') {
   <app-explorador-tipos (verPokemon)="verTipo($event)" />
 } @else {
@@ -91,12 +91,12 @@
   }
 
   @if (!cargando && !error) {
-    <ion-grid>
-      <ion-row>
+    <div #cuadricula class="cuadricula" [style.min-height.px]="altoCuadricula">
+      <div class="ventana" [style.padding-top.px]="espacioAntes" [style.--catalogo-columnas]="columnas"
+        [style.--catalogo-fila]="altoFila + 'px'" (keydown)="recorrerTarjetas($event)">
         @for (p of visibles; track p.id) {
-          <ion-col size="6" size-sm="4" size-md="3" size-lg="2">
-            <button type="button" class="tarjeta" (click)="abrirDetalle(p)">
-              <img [src]="p.imagen" [alt]="p.name" loading="lazy" (error)="quitarImagenRota($event)" />
+            <button type="button" class="tarjeta" [attr.data-posicion]="desde + $index" (click)="abrirDetalle(p)">
+              <img [appArtePokemon]="p.imagen" [alt]="p.name" loading="lazy" (error)="quitarImagenRota($event)" />
               <ion-badge color="medium">#{{ p.id }}</ion-badge>
               <p class="nombre">{{ p.name | titlecase }}</p>
               <span class="tarjeta-tipos">
@@ -105,10 +105,9 @@
                 }
               </span>
             </button>
-          </ion-col>
         }
-      </ion-row>
-    </ion-grid>
+      </div>
+    </div>
   }
 
   <ion-infinite-scroll (ionInfinite)="cargarMas($event)" [disabled]="!hayMas">

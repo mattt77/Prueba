@@ -331,17 +331,37 @@ test('descarga una generación y consulta su ficha con la red de datos bloqueada
       evolves_to: [{ species: { name: 'bayleef', url: 'https://pokeapi.co/api/v2/pokemon-species/153/' }, evolves_to: [] }],
     } },
   }));
+  const sprites = 'https://raw.githubusercontent.com/PokeAPI/sprites/**/official-artwork/**';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1sAAAAASUVORK5CYII=', 'base64');
+  await page.route(sprites, (route) => route.fulfill({
+    contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png,
+  }));
   await page.goto('/tabs/settings');
   await page.getByRole('combobox', { name: 'Generación' }).selectOption({ label: 'Gen 2' });
+  await page.getByRole('checkbox', { name: 'Incluir ilustraciones normales y shiny disponibles' }).check();
   await page.getByRole('button', { name: 'Descargar o actualizar generación' }).click();
   await expect(page.getByText('Generación disponible sin red de datos.')).toBeVisible();
+  await expect(page.getByText(/2 ilustraciones/)).toBeVisible();
+  await page.route(sprites, (route) => route.fulfill({ status: 503 }));
+  await page.getByRole('button', { name: 'Descargar o actualizar generación' }).click();
+  await expect(page.getByText('No se pudo completar la descarga. La versión anterior sigue disponible.')).toBeVisible();
   if (process.env['CAPTURAS_CONTINUACION']) await page.screenshot({ path: 'docs/capturas-v2/descargas.png' });
   await page.getByRole('button', { name: 'Limpiar caché' }).click();
   await expect(page.getByText('Caché eliminada.')).toBeVisible();
   await page.route('https://pokeapi.co/api/v2/**', (route) => route.abort('internetdisconnected'));
+  await page.route(sprites, (route) => route.abort('internetdisconnected'));
   await page.goto('/tabs/tab1');
   await page.locator('ion-segment-button').filter({ hasText: /^Gen II$/ }).click();
-  await page.getByRole('button', { name: /chikorita/i }).click();
+  const tarjeta = page.getByRole('button', { name: /chikorita/i });
+  await expect(tarjeta.locator('img')).toHaveAttribute('src', /^blob:/);
+  await tarjeta.click();
+  const retrato = page.locator('ion-modal img[alt="chikorita"]');
+  await expect(retrato).toHaveAttribute('src', /^blob:/);
+  const normal = await retrato.getAttribute('src');
+  await page.getByRole('button', { name: /shiny/i }).click();
+  await expect(retrato).toHaveAttribute('src', /^blob:/);
+  await expect(retrato).not.toHaveAttribute('src', normal!);
+  await expect.poll(() => retrato.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
   await expect(page.getByText(/Total de estadísticas base/)).toBeVisible();
   await page.getByText('Evolución', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bayleef' })).toBeVisible();
@@ -497,4 +517,41 @@ test('guarda un equipo monotipo generado y lo encuentra en el constructor', asyn
   await expect(page.getByText('Equipo añadido a Mis equipos.')).toBeVisible({ timeout: 40_000 });
   await page.locator('ion-tab-button[tab=tab2]').click();
   await expect(page.getByRole('heading', { name: 'Generado · Monotipo' })).toBeVisible();
+});
+
+test('recorre un catálogo largo sin acumular tarjetas en el DOM', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
+  await interceptar(page);
+  await page.route('https://pokeapi.co/api/v2/generation/1', (route) => route.fulfill({
+    json: { pokemon_species: Array.from({ length: 180 }, (_, indice) => ({
+      name: `ejemplo-${indice + 1}`, url: `https://pokeapi.co/api/v2/pokemon-species/${indice + 1}/`,
+    })) },
+  }));
+  await page.goto('/tabs/tab1');
+  const tarjetas = page.locator('button[data-posicion]');
+  await expect(tarjetas.first()).toHaveAttribute('data-posicion', '0');
+  const contenido = page.locator('app-tab1 ion-content');
+  for (let ciclo = 0; ciclo < 5; ciclo++) {
+    const anterior = Number(await tarjetas.first().getAttribute('data-posicion'));
+    await contenido.evaluate(async (ion) => {
+      const scroll = await (ion as HTMLElement & { getScrollElement(): Promise<HTMLElement> }).getScrollElement();
+      scroll.scrollTop = scroll.scrollHeight;
+    });
+    await expect.poll(async () => Number(await tarjetas.first().getAttribute('data-posicion'))).toBeGreaterThan(anterior);
+    expect(await tarjetas.count()).toBeLessThanOrEqual(24);
+  }
+  await expect.poll(async () => Number(await tarjetas.last().getAttribute('data-posicion'))).toBeGreaterThan(100);
+  const posicion = Number(await tarjetas.last().getAttribute('data-posicion'));
+  const ultimo = page.locator(`button[data-posicion="${posicion}"]`);
+  const siguiente = posicion + 1;
+  if (siguiente < 180) {
+    await ultimo.evaluate((boton) => boton.focus({ preventScroll: true }));
+    await expect(ultimo).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator(`button[data-posicion="${siguiente}"]`)).toBeFocused();
+  }
+  await page.getByPlaceholder('Buscar por nombre o número').fill('#1');
+  await expect(tarjetas).toHaveCount(1);
+  await expect(tarjetas.first()).toHaveAttribute('data-posicion', '0');
 });

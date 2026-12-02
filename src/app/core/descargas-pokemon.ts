@@ -6,6 +6,7 @@ export interface DescargaPokemon {
   cantidad: number;
   bytes: number;
   fecha: number;
+  ilustraciones?: number;
 }
 
 interface Recurso { id: number | string; clave: string; datos: unknown }

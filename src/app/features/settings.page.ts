@@ -28,6 +28,7 @@ export class SettingsPage {
   readonly avance = signal({ hechos: 0, total: 0 });
   readonly mensajeDescarga = signal('');
   generacion = 1;
+  incluirIlustraciones = false;
   private controlDescarga?: AbortController;
   readonly mensaje = signal('');
   readonly vista = signal<Estado | undefined>(undefined);
@@ -41,7 +42,15 @@ export class SettingsPage {
   constructor(private datos: AlmacenamientoService, public idioma: IdiomaService, public tema: TemaService,
     private api: PokeApiService, private inventario: DescargasPokemon, private descarga: DescargaGeneracionService, public historial: ConsultasService, public experiencia: ExperienciaService) {}
 
-  ionViewWillEnter() { void this.actualizarDescargas(); }
+  async ionViewWillEnter() {
+    await this.actualizarDescargas();
+    this.elegirGeneracion(this.generacion);
+  }
+
+  elegirGeneracion(id: number) {
+    this.generacion = id;
+    this.incluirIlustraciones = this.descargas().some((paquete) => paquete.id === id && !!paquete.ilustraciones);
+  }
 
   ionViewWillLeave() { this.cancelarDescarga(); }
 
@@ -53,7 +62,7 @@ export class SettingsPage {
     this.avance.set({ hechos: 0, total: 0 });
     this.mensajeDescarga.set('');
     try {
-      await this.descarga.descargar(this.generacion, control.signal,
+      await this.descarga.descargar(this.generacion, this.incluirIlustraciones, control.signal,
         (hechos, total) => this.avance.set({ hechos, total }));
       await this.actualizarDescargas();
       this.mensajeDescarga.set('download.success');

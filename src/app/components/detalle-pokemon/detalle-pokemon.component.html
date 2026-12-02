@@ -29,7 +29,7 @@
   @if (detalle && !cargando && !error) {
     <div>
       <div class="cabecera">
-        <img [src]="(mostrandoShiny ? detalle.shiny : detalle.imagen) ?? detalle.imagen" (error)="quitarImagenRota($event)" [alt]="detalle.name" />
+        <img [appArtePokemon]="(mostrandoShiny ? detalle.shiny : detalle.imagen) ?? detalle.imagen" (error)="quitarImagenRota($event)" [alt]="detalle.name" />
         <ion-badge color="medium">#{{ detalle.id }}</ion-badge>
         @if (detalle.shiny) {
           <ion-button fill="clear" (click)="mostrandoShiny = !mostrandoShiny">
@@ -161,7 +161,7 @@
 <ng-template #rama let-nodo let-derivada="derivada">
   <ul class="evolution-tree">
     <li>
-      <img width="48" height="48" loading="lazy" [src]="imagenEvolucion(nodo)" alt="" (error)="quitarImagenRota($event)" />
+      <img width="48" height="48" loading="lazy" [appArtePokemon]="imagenEvolucion(nodo)" alt="" (error)="quitarImagenRota($event)" />
       <ion-button fill="clear" (click)="cargar(nodo.species.name)">{{ nombres.formatear(nodo.species.name) }}</ion-button>
       @if (derivada) {
         <ul class="evolution-requirements">

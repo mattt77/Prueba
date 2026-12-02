@@ -1,3 +1,4 @@
+import { ArtePokemonDirective } from '../directives/arte-pokemon.directive';
 import { ExploradorTiposComponent } from '../components/explorador-tipos/explorador-tipos.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -36,6 +37,7 @@ import { TraducirPipe } from '../pipes/traducir.pipe';
 @NgModule({
   imports: [
     CommonModule,
+    ArtePokemonDirective,
     Tab1PageRoutingModule,
     TraducirPipe,
     IonBadge,
