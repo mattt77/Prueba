@@ -2,7 +2,7 @@
 
 Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 
-## Creados (67)
+## Creados (70)
 
 - `.github/workflows/android.yml`
 - `.github/workflows/quality.yml`
@@ -21,6 +21,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `docs/multijugador.md`
 - `docs/prompt-pokedex-ultimate-v2.md`
 - `ngsw-config.json`
+- `scripts/generar-objetos.py`
 - `scripts/medir-arranque-v2.cjs`
 - `server/main.ts`
 - `server/rooms.test.ts`
@@ -30,6 +31,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/core/cache-pokemon.ts`
 - `src/app/core/descargas-pokemon.ts`
 - `src/app/core/replay-store.ts`
+- `src/app/data/objetos-equipables.ts`
 - `src/app/directives/arte-pokemon.directive.ts`
 - `src/app/engines/battle-engine.ts`
 - `src/app/engines/battle-protocol.ts`
@@ -68,11 +70,12 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/utils/arte-pokemon.ts`
 - `src/app/utils/descargar-archivo.ts`
 - `src/app/utils/imagen-equipo.ts`
+- `src/app/utils/objetos-equipables.ts`
 - `src/app/workers/battle.worker.ts`
 - `src/app/workers/damage.worker.ts`
 - `src/environments/fuentes.ts`
 
-## Modificados (44)
+## Modificados (48)
 
 - `IA.md`
 - `README.md`
@@ -87,6 +90,10 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/components/detalle-pokemon/detalle-pokemon.component.html`
 - `src/app/components/detalle-pokemon/detalle-pokemon.component.scss`
 - `src/app/components/detalle-pokemon/detalle-pokemon.component.ts`
+- `src/app/components/editor-miembro/editor-miembro.component.html`
+- `src/app/components/editor-miembro/editor-miembro.component.scss`
+- `src/app/components/editor-miembro/editor-miembro.component.ts`
+- `src/app/i18n/textos.ts`
 - `src/app/models/equipo.model.ts`
 - `src/app/models/poke-api.model.ts`
 - `src/app/services/almacenamiento.service.spec.ts`

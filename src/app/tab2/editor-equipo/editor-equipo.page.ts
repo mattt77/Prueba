@@ -224,7 +224,11 @@ export class EditorEquipoPage implements OnInit {
     const modal = await this.modalCtrl.create({
       component: EditorMiembroComponent,
       // Se pasa una copia: si se cancela, el original no cambia
-      componentProps: { miembro: structuredClone(original), permiteTera: equipo.formato === 'tera' },
+      componentProps: {
+        miembro: structuredClone(original),
+        permiteTera: equipo.formato === 'tera',
+        formatoCompetitivo: equipo.formatoCompetitivo,
+      },
     });
     await modal.present();
     const { data, role } = await modal.onWillDismiss<MiembroEquipo>();

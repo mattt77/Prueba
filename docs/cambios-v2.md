@@ -21,7 +21,7 @@ La rama parte de `efe7d80`, la versión estable de `Prueba/main`. Amplía el cat
 
 Se fijó `tar` 8.0.5 exclusivamente en la dependencia de desarrollo `@capacitor/cli` 8.6.2. Se comprobó la extracción de la plantilla Android con el código de la CLI además de la instalación limpia y la sincronización de Capacitor.
 
-El APK de depuración se generó en `android/app/build/outputs/apk/debug/app-debug.apk`. Pesa 7.503.834 bytes. SHA-256: `fb067e20c6c33ad03583df4f762cbc12f0dbd7a933efc8b40cf4b809d4b5a7a9`. Mantiene el identificador `com.mateo.pokedex` y los campos de versión del proyecto nativo base.
+El APK usado en la prueba anterior de emulación pesaba 7.503.834 bytes y su SHA-256 era `fb067e20c6c33ad03583df4f762cbc12f0dbd7a933efc8b40cf4b809d4b5a7a9`. Mantiene el identificador `com.mateo.pokedex` y los campos de versión del proyecto nativo base.
 
 El emulador usó traducción de CPU por software, API 35 y WebView 124. System UI se bloqueó y el proceso de renderizado de WebView terminó con `SIGTRAP` al abrir Pokédex. Una aplicación de control que sólo cargaba HTML local en WebView también quedó en blanco. Se verificaron la instalación y el arranque de la actividad nativa. Queda pendiente validar la navegación en un dispositivo físico o emulador acelerado.
 
@@ -56,6 +56,14 @@ Se compararon los dos builds de producción servidos en loopback con Chromium 15
 | Heap de JavaScript | 6,25 MiB | 6,69 MiB |
 
 Sirve cada carpeta `www` con [web-preview.cjs](../server/web-preview.cjs) desde su raíz de proyecto y asigna un `TEST_WEB_PORT` distinto. Ejecuta `CHROMIUM_PATH=/usr/bin/chromium node scripts/medir-arranque-v2.cjs URL_BASE URL_V2`. La medición caracteriza el arranque con un fixture pequeño. La prueba de catálogo largo verifica por separado el límite de tarjetas en el DOM. El rendimiento del motor y el consumo energético requieren escenarios propios.
+
+## Selector de objetos equipados
+
+El editor ofrece un catálogo de 511 objetos con nombres de Showdown, traducciones de PokéAPI, búsqueda bilingüe y avisos para prohibiciones explícitas. Conserva los identificadores de los objetos y exporta los nombres en inglés.
+
+Playwright verificó la búsqueda de Restos en ambos idiomas, la advertencia para Roca del Rey en Gen 9 OU, la selección persistente y la exportación Showdown antes y después de quitar el objeto.
+
+El APK actualizado se generó en `android/app/build/outputs/apk/debug/app-debug.apk`. Pesa 7.503.946 bytes y su SHA-256 es `d987ef8408ea5f9f31bbed7a0401c4e3eb2cf838cc8b231de5fdae77baa9ecb8`. Se verificaron la firma y la coincidencia de 68 archivos del paquete web, incluidos los bundles JavaScript y el manifiesto del Service Worker. La prueba interactiva de Android sigue pendiente.
 
 ## Referencias
 

@@ -1,3 +1,4 @@
+import { buscarObjetoEquipable } from '../utils/objetos-equipables';
 import { Injectable } from '@angular/core';
 import { CLAVES_STATS, ClaveStat, Equipo, MAX_IV, MiembroEquipo } from '../models/equipo.model';
 import { NombresService } from './nombres.service';
@@ -35,6 +36,7 @@ export class ShowdownService {
   }
 
   private async cargarNombre(recurso: 'item' | 'ability', clave: string) {
+    if (recurso === 'item' && buscarObjetoEquipable(clave)) return;
     const llave = `${recurso}/${clave}`;
     if (this.nombresOficiales.has(llave)) return;
     const respuesta = await firstValueFrom(this.api.get<{ names: NombreApi[] }>(llave));
@@ -43,6 +45,8 @@ export class ShowdownService {
   }
 
   private nombre(recurso: 'item' | 'ability', clave: string, traducido: boolean) {
+    const objeto = recurso === 'item' ? buscarObjetoEquipable(clave) : undefined;
+    if (objeto) return traducido ? objeto.es ?? objeto.en : objeto.en;
     const nombres = this.nombresOficiales.get(`${recurso}/${clave}`) ?? [];
     return nombres.find((n) => n.language.name === (traducido ? 'es' : 'en'))?.name ??
       nombres.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave);
@@ -67,7 +71,7 @@ export class ShowdownService {
         claveShowdown(this.nombres.ataqueShowdown(m)) === claveShowdown(a)));
       const habilidad = set.habilidad ? detalle.habilidades.find((h) =>
         claveShowdown(h.clave) === claveShowdown(set.habilidad ?? ''))?.clave : undefined;
-      const objeto = set.objeto ? slugObjeto(set.objeto) : undefined;
+      const objeto = set.objeto ? buscarObjetoEquipable(set.objeto)?.clave ?? slugObjeto(set.objeto) : undefined;
       if (set.objeto && !objeto) throw new Error('importar.datos');
       if (objeto) await this.cargarNombre('item', objeto);
       if (set.genero) {

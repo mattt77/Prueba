@@ -66,10 +66,35 @@
               <ion-select-option [value]="h.clave">{{ nombresHabilidades[h.clave] ?? nombres.formatear(h.clave) }}</ion-select-option>
             }
           </ion-select>
-          <ion-input [label]="'miembro.objeto' | t" placeholder="e.g. leftovers" [value]="miembro.objeto"
-            (ionChange)="cambiarObjeto($event.detail.value ?? ''); verificarObjeto()"></ion-input>
-          @if (objetoError) { <p role="alert">{{ 'miembro.errorObjeto' | t }}</p> }
-          @if (objetoNombre) { <p>{{ objetoNombre }}</p> }
+          <ion-button fill="outline" expand="block" [attr.aria-expanded]="selectorObjetos" (click)="alternarObjetos()">
+            {{ 'miembro.objeto' | t }} · {{ nombreObjetoActual }}
+          </ion-button>
+          @if (objetoProhibido(objetoSeleccionado)) {
+            <p class="objeto-aviso">{{ 'miembro.objetoProhibido' | t }}</p>
+          }
+          @if (selectorObjetos) {
+            <section class="selector-objetos" [attr.aria-label]="'miembro.objeto' | t">
+              <ion-searchbar [placeholder]="'miembro.buscarObjeto' | t" [attr.aria-label]="'miembro.buscarObjeto' | t"
+                [debounce]="150" (ionInput)="filtrarObjetos($event.detail.value ?? '')"></ion-searchbar>
+              <button type="button" class="objeto-opcion" [attr.aria-pressed]="!miembro.objeto" (click)="elegirObjeto()">
+                {{ 'miembro.sinObjeto' | t }}
+              </button>
+              @for (objeto of objetosFiltrados.slice(0, limiteObjetos); track objeto.clave) {
+                <button type="button" class="objeto-opcion" [attr.aria-pressed]="objetoSeleccionado === objeto"
+                  (click)="elegirObjeto(objeto)">
+                  {{ nombreObjeto(objeto) }}
+                  @if (objetoProhibido(objeto)) { <small>{{ 'miembro.objetoProhibido' | t }}</small> }
+                </button>
+              } @empty {
+                <p class="objeto-aviso" role="status">{{ 'miembro.objetosVacio' | t }}</p>
+              }
+              @if (objetosFiltrados.length > limiteObjetos) {
+                <ion-button fill="clear" expand="block" (click)="limiteObjetos = limiteObjetos + 30">
+                  {{ 'miembro.masObjetos' | t }}
+                </ion-button>
+              }
+            </section>
+          }
           @if (permiteTera) {
             <ion-select [label]="'miembro.tera' | t" [value]="miembro.tera ?? ''"
               (ionChange)="miembro.tera = $event.detail.value || undefined">

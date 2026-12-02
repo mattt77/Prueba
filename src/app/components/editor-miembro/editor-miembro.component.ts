@@ -1,4 +1,6 @@
-import { slugObjeto } from '../../utils/showdown';
+import { OBJETOS_EQUIPABLES, ObjetoEquipable } from '../../data/objetos-equipables';
+import { buscarObjetoEquipable } from '../../utils/objetos-equipables';
+import { claveShowdown } from '../../utils/showdown';
 import { PokemonDetalle } from '../../models/pokemon.model';
 import { IdiomaService } from '../../services/idioma.service';
 import { TIPOS } from '../../services/tipos.service';
@@ -41,9 +43,11 @@ export class EditorMiembroComponent implements OnInit {
   formas: { clave: string; etiqueta: string }[] = [];
   generos: ('M' | 'F')[] = [];
   tipos = TIPOS;
-  objetoError = false;
+  @Input() formatoCompetitivo?: string;
+  selectorObjetos = false;
+  objetosFiltrados: ObjetoEquipable[] = [];
+  limiteObjetos = 30;
   guardando = false;
-  objetoNombre = '';
   campoInvalido = '';
   nombresHabilidades: Record<string, string> = {};
 
@@ -110,12 +114,11 @@ export class EditorMiembroComponent implements OnInit {
         }
         this.slots = this.slots.map((a) => detalle.ataques.includes(a) ? a : '');
         for (const h of detalle.habilidades) {
-          void this.nombreOficial('ability', h.clave).then((nombre) => {
+          void this.nombreHabilidad(h.clave).then((nombre) => {
             this.nombresHabilidades[h.clave] = nombre;
             this.cdr.markForCheck();
           }).catch(() => undefined);
         }
-        if (this.miembro.objeto) void this.verificarObjeto();
         this.disponibles = [...detalle.ataques].sort((a, b) =>
           this.nombres.ataque(a).localeCompare(this.nombres.ataque(b))
         );
@@ -189,40 +192,55 @@ export class EditorMiembroComponent implements OnInit {
     return this.detalle ? estadisticasFinales(this.detalle.stats, this.miembro) : [];
   }
 
-  cambiarObjeto(texto: string) {
-    this.miembro.objeto = slugObjeto(texto) || undefined;
-    this.objetoError = false;
-    this.objetoNombre = '';
+  get objetoSeleccionado() {
+    return this.miembro.objeto ? buscarObjetoEquipable(this.miembro.objeto) : undefined;
   }
 
-  private async nombreOficial(recurso: 'item' | 'ability', clave: string) {
-    const respuesta = await firstValueFrom(this.pokemonService.getNombre(recurso, clave));
+  get nombreObjetoActual(): string {
+    const actual = this.objetoSeleccionado;
+    if (actual) return this.nombreObjeto(actual);
+    return this.miembro.objeto ? this.nombres.formatear(this.miembro.objeto) : this.idioma.t('miembro.sinObjeto');
+  }
+
+  nombreObjeto(objeto: ObjetoEquipable): string {
+    return this.idioma.idioma === 'es' ? objeto.es ?? objeto.en : objeto.en;
+  }
+
+  objetoProhibido(objeto: ObjetoEquipable | undefined): boolean {
+    return !!(this.formatoCompetitivo && objeto?.prohibido?.includes(this.formatoCompetitivo));
+  }
+
+  alternarObjetos() {
+    this.selectorObjetos = !this.selectorObjetos;
+    if (this.selectorObjetos) this.filtrarObjetos('');
+  }
+
+  filtrarObjetos(texto: string) {
+    const consulta = claveShowdown(texto);
+    const collator = new Intl.Collator(this.idioma.idioma);
+    const actual = consulta ? undefined : this.objetoSeleccionado;
+    this.limiteObjetos = 30;
+    this.objetosFiltrados = OBJETOS_EQUIPABLES.filter((objeto) =>
+      objeto !== actual && [objeto.clave, objeto.en, objeto.es].some((opcion) => opcion && claveShowdown(opcion).includes(consulta)),
+    ).sort((a, b) => collator.compare(this.nombreObjeto(a), this.nombreObjeto(b)));
+    if (actual) this.objetosFiltrados.unshift(actual);
+  }
+
+  elegirObjeto(objeto?: ObjetoEquipable) {
+    this.miembro.objeto = objeto?.clave;
+    this.selectorObjetos = false;
+  }
+
+  private async nombreHabilidad(clave: string) {
+    const respuesta = await firstValueFrom(this.pokemonService.getNombre('ability', clave));
     return respuesta.names.find((n) => n.language.name === this.idioma.idioma)?.name ??
       respuesta.names.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave);
-  }
-
-  async verificarObjeto(): Promise<boolean> {
-    if (!this.miembro.objeto) return true;
-    const clave = this.miembro.objeto;
-    try {
-      const nombre = await this.nombreOficial('item', clave);
-      if (this.miembro.objeto !== clave) return false;
-      this.objetoNombre = nombre;
-      this.objetoError = false;
-      return true;
-    } catch {
-      if (this.miembro.objeto === clave) this.objetoError = true;
-      return false;
-    } finally {
-      this.cdr.markForCheck();
-    }
   }
 
   async guardar() {
     if (this.guardando || !validarValores(this.miembro)) return;
     this.guardando = true;
     try {
-      if (!await this.verificarObjeto()) return;
       if (this.miembro.shiny && !this.eraShiny) {
         const alerta = await this.alerta.create({
           header: this.idioma.t('editor.confirmarFicha'),
