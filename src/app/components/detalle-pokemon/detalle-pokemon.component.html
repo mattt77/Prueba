@@ -107,6 +107,29 @@
           <summary>{{ 'detalle.formas' | t }}</summary>
           @for (forma of especie.varieties; track forma.pokemon.name) {
             <ion-button fill="outline" (click)="cargar(forma.pokemon.name)">{{ nombres.formatear(forma.pokemon.name) }}</ion-button>
+            @if (forma.pokemon.name !== detalle.name) {
+              <ion-button fill="clear" [disabled]="comparando" (click)="compararForma(forma.pokemon.name)">
+                {{ 'ev.compare' | t }} · {{ nombres.formatear(forma.pokemon.name) }}
+              </ion-button>
+            }
+          }
+          @if (comparando) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
+          @if (errorForma) { <p role="alert">{{ 'detalle.error' | t }}</p> }
+          @if (comparacion; as rival) {
+            <div class="workbench-card">
+              <h3>{{ nombres.formatear(detalle.name) }} ↔ {{ nombres.formatear(rival.name) }}</h3>
+              <p>{{ 'detalle.altura' | t }} {{ detalle.altura }} m ↔ {{ rival.altura }} m</p>
+              <p>{{ 'detalle.peso' | t }} {{ detalle.peso }} kg ↔ {{ rival.peso }} kg</p>
+              <p>{{ 'tipos.titulo' | t }} {{ detalle.tipos.join(', ') }} ↔ {{ rival.tipos.join(', ') }}</p>
+              <p>{{ 'detalle.habilidades' | t }}</p>
+              <ul>@for (h of rival.habilidades; track h.clave) { <li>{{ nombres.formatear(h.clave) }}</li> }</ul>
+              <table><tbody>
+                @for (s of detalle.stats; track s.clave; let i = $index) {
+                  <tr><th scope="row">{{ ('stat.' + s.clave) | t }}</th><td>{{ s.valor }}</td><td>{{ rival.stats[i]?.valor }}</td></tr>
+                }
+              </tbody></table>
+              <p>{{ 'ev.formLimits' | t }}</p>
+            </div>
           }
         </details>
       }
@@ -135,12 +158,19 @@
     </div>
   }
 </ion-content>
-<ng-template #rama let-nodo>
-  <ul>
+<ng-template #rama let-nodo let-derivada="derivada">
+  <ul class="evolution-tree">
     <li>
+      <img width="48" height="48" loading="lazy" [src]="imagenEvolucion(nodo)" alt="" (error)="quitarImagenRota($event)" />
       <ion-button fill="clear" (click)="cargar(nodo.species.name)">{{ nombres.formatear(nodo.species.name) }}</ion-button>
+      @if (derivada) {
+        <ul class="evolution-requirements">
+          @for (detalle of nodo.evolution_details ?? []; track $index) { <li>{{ requisito(detalle) }}</li> }
+          @empty { <li>{{ 'comun.sinDatos' | t }}</li> }
+        </ul>
+      }
       @for (siguiente of nodo.evolves_to; track siguiente.species.name) {
-        <ng-container *ngTemplateOutlet="rama; context: { $implicit: siguiente }" />
+        <ng-container *ngTemplateOutlet="rama; context: { $implicit: siguiente, derivada: true }" />
       }
     </li>
   </ul>

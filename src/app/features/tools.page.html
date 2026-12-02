@@ -1,0 +1,113 @@
+<ion-header><ion-toolbar color="danger"><ion-title>{{ 'v2.tools' | t }}</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="ultimate-workbench">
+    <div class="workbench-actions">
+      <button type="button" [attr.aria-pressed]="modo === 'damage'" (click)="modo = 'damage'">{{ 'v2.damage' | t }}</button>
+      <button type="button" [attr.aria-pressed]="modo === 'speed'" (click)="modo = 'speed'">{{ 'v2.speed' | t }}</button>
+    </div>
+    <h1>{{ (modo === 'damage' ? 'v2.damage' : 'v2.speed') | t }}</h1>
+    @if (modo === 'damage') {
+      <label>{{ 'v2.generation' | t }}
+        <select [(ngModel)]="gen">@for (g of generaciones; track g) { <option [ngValue]="g">{{ g }}</option> }</select>
+      </label>
+    }
+    <div class="workbench-grid">
+      @for (lado of lados; track $index) {
+        <section class="workbench-card">
+          <h2>{{ ($first ? 'v2.attacker' : 'v2.defender') | t }}</h2>
+          @if (opciones.length) {
+            <label>{{ 'v2.saved' | t }}
+              <select #cargador (change)="cargar($index, cargador.value)">
+                <option value="">—</option>
+                @for (opcion of opciones; track $index) { <option [value]="$index">{{ opcion.label }}</option> }
+              </select>
+            </label>
+          }
+          <label>{{ 'v2.species' | t }}
+            <input required [(ngModel)]="lado.nombre" (ngModelChange)="lado.miembro = undefined" maxlength="60" />
+          </label>
+          <div class="workbench-grid">
+            <label>{{ 'miembro.nivel' | t }} <input type="number" min="1" max="100" [(ngModel)]="lado.nivel" /></label>
+            <label>{{ 'miembro.naturaleza' | t }}
+              <select [(ngModel)]="lado.naturaleza">
+                @for (n of naturalezas; track n) {
+                  <option [value]="n">{{ nombres.naturaleza(n) }}</option>
+                }
+              </select>
+            </label>
+            <label>{{ 'miembro.objeto' | t }} <input [(ngModel)]="lado.objeto" maxlength="60" /></label>
+            <label>{{ 'v2.abilities' | t }} <input [(ngModel)]="lado.habilidad" maxlength="60" /></label>
+            <label>{{ 'v2.combatStatus' | t }}
+              <select [(ngModel)]="lado.estado">
+                <option value="">{{ 'v2.none' | t }}</option>
+                @for (e of ['brn', 'par', 'psn', 'tox', 'slp', 'frz']; track e) { <option [value]="e">{{ ('v2.' + e) | t }}</option> }
+              </select>
+            </label>
+            <label>{{ 'stat.speed' | t }} (±6) <input type="number" min="-6" max="6" [(ngModel)]="lado.velocidad" /></label>
+          </div>
+          @if (gen === 9 && lado.miembro?.tera && modo === 'damage') {
+            <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="lado.tera" /> {{ 'miembro.tera' | t }} · {{ lado.miembro.tera }}</label>
+          }
+          @if (!$first && modo === 'damage') {
+            <label>{{ 'v2.currentHP' | t }} <input type="number" min="1" [(ngModel)]="lado.ps" /></label>
+          }
+        </section>
+      }
+    </div>
+    @if (modo === 'damage') {
+      <label>{{ 'v2.moveInput' | t }} <input [(ngModel)]="movimientos" maxlength="240" /></label>
+      <details>
+        <summary>{{ 'v2.field' | t }}</summary>
+        <div class="workbench-grid">
+          <label>{{ 'v2.weather' | t }}
+            <select [(ngModel)]="campo.clima">
+              <option value="">{{ 'v2.none' | t }}</option>
+              @for (c of ['Sun', 'Rain', 'Sand', 'Hail', 'Snow']; track c) { <option [value]="c">{{ ('v2.' + c) | t }}</option> }
+            </select>
+          </label>
+          <label>{{ 'v2.terrain' | t }}
+            <select [(ngModel)]="campo.terreno">
+              <option value="">{{ 'v2.none' | t }}</option>
+              @for (c of ['Electric', 'Grassy', 'Misty', 'Psychic']; track c) { <option [value]="c">{{ ('v2.' + c) | t }}</option> }
+            </select>
+          </label>
+          <label>{{ 'v2.spikes' | t }} <input type="number" min="0" max="3" [(ngModel)]="campo.spikes" /></label>
+        </div>
+        <div class="workbench-grid">
+          @for (c of modificadores; track c) {
+            <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="campo[c]" /> {{ ('v2.' + c) | t }}</label>
+          }
+        </div>
+      </details>
+    } @else {
+      <p>{{ 'v2.speedNote' | t }}</p>
+      <div class="workbench-grid">
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="vientoA" /> {{ 'v2.tailwind' | t }} P1</label>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="vientoB" /> {{ 'v2.tailwind' | t }} P2</label>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="espacioRaro" /> {{ 'v2.trickRoom' | t }}</label>
+      </div>
+    }
+    <div class="workbench-actions">
+      <button type="button" [disabled]="calculando()" (click)="calcular()">{{ 'v2.calculate' | t }}</button>
+      <button type="button" (click)="invertir()">{{ 'v2.swap' | t }}</button>
+    </div>
+    @if (calculando()) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
+    @if (error()) { <p role="alert" class="workbench-error">{{ 'v2.failure' | t }}</p> }
+    @if (modo === 'damage') {
+      @for (dato of resultado(); track $index) {
+        <section class="workbench-card" role="status">
+          <h2>{{ dato.nombre }}</h2><p>{{ dato.minimo }}–{{ dato.maximo }} / {{ dato.maxPS }} PS</p>
+          <p lang="en">{{ dato.texto }}</p>
+          <details><summary>{{ 'v2.rolls' | t }}</summary><p>{{ dato.muestras }}</p></details>
+        </section>
+      }
+    } @else if (velocidad(); as v) {
+      <section class="workbench-card" role="status">
+        <h2>{{ 'v2.speed' | t }} · Gen 9</h2>
+        <p>{{ lados[0].nombre }} {{ v.uno }} · {{ lados[1].nombre }} {{ v.dos }}</p>
+        <p>{{ v.uno === v.dos ? ('battle.draw' | t) : ((v.uno > v.dos) !== espacioRaro ? lados[0].nombre : lados[1].nombre) }}</p>
+        <p>{{ 'v2.minEv' | t }} · {{ v.inversion === undefined ? ('v2.unreachable' | t) : v.inversion }}</p>
+      </section>
+    }
+  </main>
+</ion-content>

@@ -45,7 +45,29 @@ export interface RespuestaEspecie {
   varieties: { pokemon: ReferenciaApi; is_default: boolean }[];
 }
 
+export interface DetalleEvolucion {
+  trigger?: ReferenciaApi;
+  min_level?: number | null;
+  min_happiness?: number | null;
+  min_affection?: number | null;
+  min_beauty?: number | null;
+  item?: ReferenciaApi | null;
+  held_item?: ReferenciaApi | null;
+  location?: ReferenciaApi | null;
+  known_move?: ReferenciaApi | null;
+  known_move_type?: ReferenciaApi | null;
+  party_species?: ReferenciaApi | null;
+  party_type?: ReferenciaApi | null;
+  trade_species?: ReferenciaApi | null;
+  gender?: number | null;
+  relative_physical_stats?: number | null;
+  time_of_day?: string;
+  needs_overworld_rain?: boolean;
+  turn_upside_down?: boolean;
+}
+
 export interface NodoEvolucion {
+  evolution_details?: DetalleEvolucion[];
   species: ReferenciaApi;
   evolves_to: NodoEvolucion[];
 }

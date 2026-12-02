@@ -7,7 +7,7 @@ interface Entrada {
 }
 
 const MAX_ENTRADAS = 300;
-const MAX_RESPUESTA = 256_000;
+const MAX_RESPUESTA = 512_000;
 export const VIGENCIA_CACHE = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })

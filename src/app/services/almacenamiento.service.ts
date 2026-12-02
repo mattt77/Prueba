@@ -12,8 +12,16 @@ export interface Partida {
   fecha: number;
 }
 
+export interface Perfil {
+  nombre: string;
+  favorito: string;
+  avatar: 'star' | 'bolt' | 'leaf';
+  creado: number;
+}
+
 export interface Estado {
   version: 1;
+  perfil?: Perfil;
   revision: number;
   equipos: Equipo[];
   idioma: Idioma | null;
@@ -54,8 +62,16 @@ function esMiembro(valor: unknown): valor is MiembroEquipo {
 
 export function esEquipo(valor: unknown): valor is Equipo {
   return objeto(valor) && typeof valor['id'] === 'string' && typeof valor['nombre'] === 'string' &&
+    (valor['formatoCompetitivo'] === undefined || (typeof valor['formatoCompetitivo'] === 'string' && /^[a-z0-9]{1,40}$/.test(valor['formatoCompetitivo']))) &&
     cantidad(valor['actualizado']) && Array.isArray(valor['miembros']) &&
     valor['miembros'].length <= MAX_MIEMBROS && valor['miembros'].every(esMiembro);
+}
+
+function esPerfil(valor: unknown): valor is Perfil {
+  return objeto(valor) && typeof valor['nombre'] === 'string' && valor['nombre'].length <= 32 &&
+    typeof valor['favorito'] === 'string' && valor['favorito'].length <= 50 &&
+    (valor['avatar'] === 'star' || valor['avatar'] === 'bolt' || valor['avatar'] === 'leaf') &&
+    cantidad(valor['creado']);
 }
 
 function esPartida(valor: unknown): valor is Partida {
@@ -77,6 +93,7 @@ function recuperar(valor: unknown): Partial<Estado> | null {
   const fichas = valor['fichas'];
   const partidas = valor['partidas'];
   return {
+    perfil: esPerfil(valor['perfil']) ? valor['perfil'] : undefined,
     revision: cantidad(valor['revision']) ? valor['revision'] : 0,
     equipos: Array.isArray(equipos) ? equipos.filter(esEquipo) : [],
     idioma: idioma === 'es' || idioma === 'en' ? idioma : null,
@@ -115,7 +132,7 @@ export class AlmacenamientoService {
 
   validarRespaldo(valor: unknown): Estado {
     const datos = recuperar(valor);
-    if (!datos || !objeto(valor) || !Array.isArray(valor['equipos']) ||
+    if (!datos || !objeto(valor) || (valor['perfil'] !== undefined && !esPerfil(valor['perfil'])) || !Array.isArray(valor['equipos']) ||
       !Array.isArray(valor['partidas']) || !cantidad(valor['fichas']) ||
       valor['equipos'].length !== datos.equipos?.length ||
       valor['partidas'].length !== datos.partidas?.length ||

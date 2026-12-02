@@ -1,3 +1,4 @@
+import { textoV2 } from '../i18n/ultimate-v2';
 import { AlmacenamientoService } from './almacenamiento.service';
 import { Injectable, signal } from '@angular/core';
 import { AlertButton, AlertController } from '@ionic/angular';
@@ -51,7 +52,7 @@ export class IdiomaService {
   }
 
   t(clave: string): string {
-    return TEXTOS[this.idioma][clave as ClaveTexto] ?? clave;
+    return TEXTOS[this.idioma][clave as ClaveTexto] ?? textoV2(clave, this.idioma) ?? clave;
   }
 
 }

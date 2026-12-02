@@ -34,3 +34,10 @@
     text-align: right;
   }
 }
+.evolution-tree {
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--ion-color-medium);
+  list-style: none;
+}
+.evolution-tree img { vertical-align: middle; object-fit: contain; }
+.evolution-requirements { font-size: .9rem; padding-inline-start: 1.5rem; }

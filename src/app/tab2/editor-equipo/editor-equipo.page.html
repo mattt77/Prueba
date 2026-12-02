@@ -35,6 +35,16 @@
         <ion-toggle [checked]="equipo.formato === 'tera'" (ionChange)="formato($event.detail.checked)">
           {{ 'editor.tera' | t }}
         </ion-toggle>
+        <ion-select [label]="'battle.format' | t" [value]="equipo.formatoCompetitivo ?? ''"
+          (ionChange)="fijarFormato($event.detail.value)">
+          <ion-select-option value="">{{ 'v2.none' | t }}</ion-select-option>
+          @for (opcion of formatosCompetitivos; track opcion.id) {
+            <ion-select-option [value]="opcion.id">{{ opcion.name }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-button fill="outline" [disabled]="!equipo.miembros.length" (click)="abrirBattleLab()">
+          {{ 'battle.title' | t }}
+        </ion-button>
         <ion-button fill="outline" (click)="duplicar()">{{ 'editor.duplicar' | t }}</ion-button>
       </div>
       <ion-list>

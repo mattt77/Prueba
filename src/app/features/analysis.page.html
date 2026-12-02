@@ -1,0 +1,57 @@
+<ion-header><ion-toolbar color="danger"><ion-title>{{ 'v2.analysis' | t }}</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="ultimate-workbench">
+    <h1>{{ 'v2.analysis' | t }}</h1>
+    <p>{{ 'v2.analysisNote' | t }}</p>
+    <label>{{ 'tabs.equipo' | t }}
+      <select #selector [disabled]="ocupado()" (change)="seleccionar(selector.value)">
+        <option value="">—</option>
+        @for (e of equipos; track e.id) { <option [value]="e.id">{{ e.nombre }}</option> }
+      </select>
+    </label>
+    @if (equipo; as e) {
+      @if (e.miembros.length === 6) {
+        @for (m of e.miembros; track $index) {
+          <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="bloqueos[$index]" [disabled]="ocupado()" />
+            {{ 'v2.lock' | t }} {{ nombres.formatear(m.name) }}</label>
+        }
+      }
+      <label>{{ 'v2.weight' | t }}
+        <select [(ngModel)]="peso" [disabled]="ocupado()">
+          @for (n of [1, 2, 3, 4, 5]; track n) { <option [ngValue]="n">{{ n }}</option> }
+        </select>
+      </label>
+      <label>{{ 'v2.candidates' | t }}
+        <input [(ngModel)]="candidatos" maxlength="300" [disabled]="ocupado()" />
+      </label>
+      <div class="workbench-actions"><button type="button" [disabled]="ocupado()" (click)="analizar()">{{ 'v2.analysis' | t }}</button></div>
+    }
+    @if (ocupado()) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
+    @if (error()) { <p role="alert">{{ 'v2.encyError' | t }}</p> }
+    @if (inicial(); as base) {
+      <section class="workbench-card">
+        <h2>{{ 'v2.score' | t }} {{ base.puntuacion }}</h2>
+        <p>{{ 'v2.exposure' | t }}</p>
+        <ul>@for (tipo of base.sinRespuesta; track tipo.tipo) { <li>{{ nombres.tipo(tipo.tipo) }} · {{ tipo.debiles }}</li> }
+          @empty { <li>{{ 'v2.none' | t }}</li> }</ul>
+      </section>
+      @if (!ocupado()) {
+        <h2>{{ 'v2.suggestions' | t }}</h2>
+        @for (s of opciones(); track s.pokemon.id) {
+          <article class="workbench-card">
+            <h3>{{ nombres.formatear(s.pokemon.name) }} · {{ base.puntuacion }} → {{ s.final.puntuacion }}</h3>
+            @if (equipo?.miembros?.[s.posicion]; as r) { <p>{{ 'v2.replace' | t }} {{ nombres.formatear(r.name) }}</p> }
+            <p>{{ 'v2.covers' | t }}
+              @for (t of s.cubre; track t.tipo) { <span>{{ nombres.tipo(t.tipo) }} · </span> }
+              @empty { <span>—</span> }
+            </p>
+            <p>{{ 'v2.loses' | t }}
+              @for (t of s.pierde; track t.tipo) { <span>{{ nombres.tipo(t.tipo) }} · </span> }
+              @empty { <span>—</span> }
+            </p>
+          </article>
+        } @empty { <p>{{ 'v2.noSuggestion' | t }}</p> }
+      }
+    }
+  </main>
+</ion-content>

@@ -1,3 +1,4 @@
+import { FORMATOS } from '../../engines/battle-protocol';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -34,6 +35,7 @@ import { ExportarEquipoComponent } from '../../components/exportar-equipo/export
   standalone: false,
 })
 export class EditorEquipoPage implements OnInit {
+  readonly formatosCompetitivos = FORMATOS;
   equipo?: Equipo;
   libres: number[] = [];
   maxMiembros = MAX_MIEMBROS;
@@ -265,6 +267,18 @@ export class EditorEquipoPage implements OnInit {
     if (!this.equipo) return;
     const copia = this.equipoService.duplicar(this.equipo, `${this.equipo.nombre} · ${this.idioma.t('editor.copia')}`);
     void this.navCtrl.navigateForward(['/tabs/tab2/equipo', copia.id]);
+  }
+
+  fijarFormato(id: string) {
+    if (!this.equipo || (id && !FORMATOS.some((opcion) => opcion.id === id))) return;
+    this.equipo.formatoCompetitivo = id || undefined;
+    this.equipoService.guardar(this.equipo);
+  }
+
+  abrirBattleLab() {
+    if (this.equipo?.miembros.length) {
+      void this.navCtrl.navigateForward(['/tabs/battle'], { queryParams: { equipo: this.equipo.id } });
+    }
   }
 
   formato(tera: boolean) {

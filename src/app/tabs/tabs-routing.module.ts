@@ -19,6 +19,13 @@ const routes: Routes = [
         path: 'tab3',
         loadChildren: () => import('../tab3/tab3.module').then(m => m.Tab3PageModule)
       },
+      { path: 'battle', loadComponent: () => import('../features/battle-lab.page').then(m => m.BattleLabPage) },
+      { path: 'tools', loadComponent: () => import('../features/tools.page').then(m => m.ToolsPage) },
+      { path: 'more', loadComponent: () => import('../features/more.page').then(m => m.MorePage) },
+      { path: 'encyclopedia', loadComponent: () => import('../features/encyclopedia.page').then(m => m.EncyclopediaPage) },
+      { path: 'analysis', loadComponent: () => import('../features/analysis.page').then(m => m.AnalysisPage) },
+      { path: 'trainer', loadComponent: () => import('../features/trainer.page').then(m => m.TrainerPage) },
+      { path: 'settings', loadComponent: () => import('../features/settings.page').then(m => m.SettingsPage) },
       {
         path: '',
         redirectTo: '/tabs/tab1',

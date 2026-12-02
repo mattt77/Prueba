@@ -45,4 +45,5 @@ export interface Equipo {
   miembros: MiembroEquipo[];
   actualizado: number;
   formato?: "standard" | "tera";
+  formatoCompetitivo?: string;
 }

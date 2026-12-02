@@ -76,3 +76,57 @@ button:focus-visible, summary:focus-visible { outline: 3px solid currentColor; o
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.ultimate-workbench {
+  max-width: 64rem;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  margin-inline: auto;
+  color: var(--ion-text-color);
+}
+.ultimate-workbench h1 { font-size: clamp(1.5rem, 4vw, 2.4rem); font-weight: 750; }
+.ultimate-workbench h2 { font-size: 1.125rem; margin: 0 0 .8rem; }
+.workbench-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .85rem; }
+.workbench-card, .battle-board {
+  border-radius: 1rem;
+  border: 1px solid var(--ion-color-step-200, #d5dee8);
+  background: var(--ion-card-background, #fff);
+  margin-block: .75rem;
+  padding: 1rem;
+}
+.ultimate-workbench label { display: block; font-weight: 600; margin-block: .65rem; }
+.ultimate-workbench input:not([type="checkbox"]), .ultimate-workbench select, .ultimate-workbench textarea {
+  background: var(--ion-background-color);
+  color: var(--ion-text-color);
+  border: 1px solid var(--ion-color-step-300, #8793a4);
+  border-radius: .55rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: .6rem .75rem;
+  margin-top: .35rem;
+  display: block;
+  width: 100%;
+  font: inherit;
+}
+.ultimate-workbench .workbench-toggle { display: flex; align-items: center; gap: .45rem; }
+.workbench-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem; }
+.workbench-actions button, .workbench-links a, .ultimate-workbench > button {
+  text-decoration: none;
+  border-radius: .65rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--ion-color-step-300, #8793a4);
+  padding: .65rem 1rem;
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color);
+  font: inherit;
+  font-weight: 650;
+}
+.workbench-actions button:first-child, .workbench-actions button[aria-pressed="true"] {
+  color: #fff; background: #8e2346;
+}
+.workbench-actions button:disabled { opacity: .6; }
+.workbench-links { display: grid; gap: .7rem; }
+.workbench-error { color: var(--ion-color-danger); white-space: pre-line; }
+.battle-board { background: var(--ion-card-background, #fff); border-top: .3rem solid #8e2346; }
+.battle-board progress { width: 100%; accent-color: #228651; }
+.battle-board header { font-weight: 750; padding-block-end: 1rem; }
+.battle-log { max-height: 18rem; overflow: auto; }

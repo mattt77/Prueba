@@ -29,6 +29,7 @@
     "@capacitor/preferences": "8.0.1",
     "@capacitor/status-bar": "8.0.4",
     "@ionic/angular": "^9.0.0",
+    "@pkmn/randoms": "0.11.0",
     "@pkmn/sim": "0.11.0",
     "@smogon/calc": "0.12.0",
     "ionicons": "^8.1.0",

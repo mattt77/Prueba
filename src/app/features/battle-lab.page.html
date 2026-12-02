@@ -1,0 +1,143 @@
+<ion-header><ion-toolbar color="danger"><ion-title>{{ 'battle.title' | t }}</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="ultimate-workbench">
+    <h1>{{ 'battle.local' | t }}</h1>
+    @if (error()) { <p class="workbench-error" role="alert">{{ error() | t }}</p> }
+    @if (batalla(); as b) {
+      <section class="battle-board" [attr.aria-label]="'battle.turn' | t">
+        <header>{{ 'battle.turn' | t }} {{ b.turno }}</header>
+        <div class="workbench-grid">
+          @for (p of [b.jugador, b.rival]; track $index) {
+            @if (p) {
+              <article>
+                <h2>{{ p.nombre }}</h2>
+                <p>{{ p.especie }} · Lv. {{ p.nivel }} @if (p.estado) { · {{ p.estado }} }</p>
+                <progress [max]="p.max" [value]="p.ps" [attr.aria-label]="p.nombre"></progress>
+                <p>{{ p.ps }}/{{ p.max }} {{ idioma.idioma === 'es' ? 'PS' : 'HP' }}</p>
+              </article>
+            }
+          }
+        </div>
+        @if (b.clima) { <p>{{ 'v2.weather' | t }} · {{ b.clima }}</p> }
+        @if (b.terreno) { <p>{{ 'v2.terrain' | t }} · {{ b.terreno }}</p> }
+      </section>
+      @if (b.terminado) {
+        <div role="status"><h2>{{ (b.ganador === 'P1' ? 'battle.victory' : b.ganador === 'P2' ? 'battle.defeat' : 'battle.draw') | t }}</h2></div>
+        <button type="button" (click)="reiniciar()">{{ 'battle.reset' | t }}</button>
+      } @else {
+        <div class="workbench-actions">
+          @for (accion of b.acciones; track accion.comando) {
+            <button type="button" [disabled]="ocupado()" (click)="actuar(accion.comando)">
+              @if (accion.clase === 'switch') { {{ 'battle.switch' | t }} }
+              {{ accion.nombre }} @if (accion.pp !== undefined) { · {{ accion.pp }}/{{ accion.maxpp }} PP }
+            </button>
+          }
+          <button type="button" [disabled]="ocupado()" (click)="actuar('forfeit')">{{ 'battle.forfeit' | t }}</button>
+        </div>
+      }
+      <details open><summary>{{ 'battle.log' | t }}</summary>
+        <ol class="battle-log">@for (linea of b.eventos; track $index) { <li>{{ evento(linea) }}</li> }</ol>
+      </details>
+    } @else {
+      @if (historial().length) {
+        <details>
+          <summary>{{ 'battle.history' | t }}</summary>
+          <div class="workbench-actions">
+            @for (replay of historial(); track replay.id) {
+              <button type="button" (click)="abrirRepeticion(replay)">{{ replay.formato }} · {{ replay.frames.at(-1)?.turno }} {{ 'battle.turn' | t }} ·
+                {{ (replay.ganador === 'P1' ? 'battle.victory' : replay.ganador === 'P2' ? 'battle.defeat' : 'battle.draw') | t }}</button>
+            }
+          </div>
+          @if (repeticion(); as replay) {
+            @if (replay.frames[posicion()]; as frame) {
+              <article class="workbench-card">
+                <h2>{{ 'battle.replay' | t }} · {{ 'battle.turn' | t }} {{ frame.turno }}</h2>
+                <p>{{ frame.jugador?.nombre }} {{ frame.jugador?.ps }}/{{ frame.jugador?.max }} ↔
+                  {{ frame.rival?.nombre }} {{ frame.rival?.ps }}/{{ frame.rival?.max }}</p>
+                <label>{{ 'battle.replay' | t }}
+                  <input #deslizador type="range" min="0" [max]="replay.frames.length - 1" [value]="posicion()"
+                    (input)="posicion.set(deslizador.valueAsNumber)" />
+                </label>
+                <div class="workbench-actions">
+                  <button type="button" (click)="reproduciendo() ? pausar() : reproducir()">
+                    {{ (reproduciendo() ? 'battle.pause' : 'battle.play') | t }}
+                  </button>
+                </div>
+                <ol>@for (linea of frame.eventos; track $index) { <li>{{ evento(linea) }}</li> }</ol>
+              </article>
+            }
+          }
+        </details>
+      }
+      <div class="workbench-grid">
+        <label>{{ 'battle.format' | t }}
+          <select [(ngModel)]="formato">
+            @for (f of formatos; track f.id) { <option [value]="f.id">{{ f.name }}</option> }
+          </select>
+        </label>
+        <label>{{ 'battle.difficulty' | t }}
+          <select [(ngModel)]="dificultad">
+            <option value="easy">{{ 'trivia.dif.facil' | t }}</option>
+            <option value="normal">{{ 'trivia.dif.normal' | t }}</option>
+            <option value="hard">{{ 'trivia.dif.dificil' | t }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="workbench-grid">
+        @for (lado of ['izquierda', 'derecha']; track $index) {
+          <section class="workbench-card">
+            <h2>{{ ($first ? 'battle.player' : 'battle.cpu') | t }}</h2>
+            @if (equipos.length) {
+              <label>{{ 'battle.saved' | t }}
+                <select #equipoSelector (change)="cargar(equipoSelector.value, $first ? 'izquierda' : 'derecha')">
+                  <option value="">—</option>
+                  @for (equipo of equipos; track equipo.id) { <option [value]="equipo.id">{{ equipo.nombre }}</option> }
+                </select>
+              </label>
+            }
+            @if (formato === 'gen9customgame') {
+              <div class="workbench-actions">
+                <button type="button" [disabled]="ocupado()" (click)="generar($first ? 'izquierda' : 'derecha')">
+                  {{ 'battle.generate' | t }}
+                </button>
+              </div>
+            }
+            <label>{{ 'battle.text' | t }}
+              @if ($first) {
+                <textarea rows="8" maxlength="16000" [(ngModel)]="izquierda"></textarea>
+              } @else {
+                <textarea rows="8" maxlength="16000" [(ngModel)]="derecha"></textarea>
+              }
+            </label>
+          </section>
+        }
+      </div>
+      <div class="workbench-actions">
+        <button type="button" [disabled]="ocupado() || !izquierda.trim() || !derecha.trim()" (click)="empezar()">{{ 'battle.start' | t }}</button>
+        <button type="button" [disabled]="ocupado() || !izquierda.trim()" (click)="validar()">{{ 'battle.validate' | t }}</button>
+      </div>
+      <details>
+        <summary>{{ 'battle.simulate' | t }}</summary>
+        <p>{{ 'battle.batchNote' | t }}</p>
+        <label>{{ 'battle.batchCount' | t }} <input type="number" min="1" max="100" [(ngModel)]="cantidad" /></label>
+        <div class="workbench-actions">
+          <button type="button" [disabled]="ocupado() || !izquierda.trim() || !derecha.trim()" (click)="simular()">{{ 'battle.simulate' | t }}</button>
+          <button type="button" [disabled]="!ocupado()" (click)="cancelarLote()">{{ 'comun.cancelar' | t }}</button>
+        </div>
+        @if (lote(); as l) {
+          <p role="status">{{ l.completados }}/{{ l.objetivo }}</p>
+          <p>{{ 'battle.victory' | t }} {{ l.victorias }} · {{ 'battle.defeat' | t }} {{ l.derrotas }} ·
+            {{ 'battle.draw' | t }} {{ l.empates }} · {{ 'battle.incomplete' | t }} {{ l.inconclusos }}</p>
+        }
+      </details>
+      @if (validacion(); as problemas) {
+        <section class="workbench-card" role="status">
+          <h2>{{ 'battle.validation' | t }}</h2>
+          @if (problemas.length) { <ul>@for (problema of problemas; track $index) { <li>{{ problema }}</li> }</ul> }
+          @else { <p>{{ 'battle.valid' | t }}</p> }
+        </section>
+      }
+    }
+    @if (ocupado()) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
+  </main>
+</ion-content>

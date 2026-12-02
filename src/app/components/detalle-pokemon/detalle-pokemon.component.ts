@@ -1,7 +1,7 @@
 import { EquipoService } from '../../services/equipo.service';
 import { IdiomaService } from '../../services/idioma.service';
 import { MAX_MIEMBROS } from '../../models/equipo.model';
-import { idDeReferencia, NodoEvolucion, RespuestaEspecie } from '../../models/poke-api.model';
+import { DetalleEvolucion, idDeReferencia, NodoEvolucion, RespuestaEspecie } from '../../models/poke-api.model';
 import { quitarImagenRota } from '../../utils/tipos';
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { AlertController, ModalController, ToastController } from '@ionic/angular';
@@ -21,6 +21,9 @@ export class DetallePokemonComponent implements OnInit {
   @Input() pokemon!: PokemonItem;
 
   detalle?: PokemonDetalle;
+  comparacion?: PokemonDetalle;
+  comparando = false;
+  errorForma = false;
   debilidades: Efectividad[] = [];
   resistencias: Efectividad[] = [];
   inmunidades: Efectividad[] = [];
@@ -58,6 +61,8 @@ export class DetallePokemonComponent implements OnInit {
     this.error = false;
     this.especie = undefined;
     this.evolucion = undefined;
+    this.comparacion = undefined;
+    this.errorForma = false;
     this.evolucionError = false;
     this.mostrandoShiny = false;
     this.movimientosAbiertos = false;
@@ -120,6 +125,52 @@ export class DetallePokemonComponent implements OnInit {
     const nombres = this.etiquetas[clave] ?? [];
     return nombres.find((n) => n.language.name === this.idioma.idioma)?.name ??
       nombres.find((n) => n.language.name === 'en')?.name ?? this.nombres.formatear(clave);
+  }
+
+  imagenEvolucion(nodo: NodoEvolucion) {
+    return this.pokemonService.imagen(idDeReferencia(nodo.species));
+  }
+
+  requisito(d: DetalleEvolucion): string {
+    const partes: string[] = [];
+    const t = (clave: string) => this.idioma.t('ev.' + clave);
+    if (d.trigger) partes.push(this.idioma.t('ev.trigger.' + d.trigger.name) === 'ev.trigger.' + d.trigger.name
+      ? this.nombres.formatear(d.trigger.name) : this.idioma.t('ev.trigger.' + d.trigger.name));
+    const campos = [
+      ['nivel', d.min_level], ['amistad', d.min_happiness], ['afecto', d.min_affection], ['belleza', d.min_beauty],
+      ['objeto', d.item?.name], ['equipado', d.held_item?.name], ['ubicacion', d.location?.name],
+      ['movimiento', d.known_move?.name], ['tipo', d.known_move_type && this.nombres.tipo(d.known_move_type.name)],
+      ['compañero', d.party_species?.name], ['tipoEquipo', d.party_type && this.nombres.tipo(d.party_type.name)],
+      ['intercambio', d.trade_species?.name],
+      ['horario', d.time_of_day && t(d.time_of_day)], ['genero', d.gender === 1 ? t('female') : d.gender === 2 ? t('male') : undefined],
+    ] as const;
+    for (const [nombre, valor] of campos) {
+      if (valor !== undefined && valor !== null && valor !== '') {
+        partes.push(`${t(nombre)} ${typeof valor === 'number' ? valor : this.nombres.formatear(valor)}`);
+      }
+    }
+    if (d.relative_physical_stats === 1) partes.push(t('atk') + ' > ' + t('def'));
+    if (d.relative_physical_stats === 0) partes.push(t('atk') + ' = ' + t('def'));
+    if (d.relative_physical_stats === -1) partes.push(t('atk') + ' < ' + t('def'));
+    if (d.needs_overworld_rain) partes.push(t('rain'));
+    if (d.turn_upside_down) partes.push(t('inverted'));
+    return partes.join(' · ') || this.idioma.t('comun.sinDatos');
+  }
+
+  async compararForma(clave: string) {
+    if (this.comparando) return;
+    const base = this.detalle;
+    this.comparando = true;
+    this.errorForma = false;
+    this.comparacion = undefined;
+    try {
+      const forma = await firstValueFrom(this.pokemonService.getDetalle(clave));
+      if (this.detalle === base) this.comparacion = forma;
+    } catch { if (this.detalle === base) this.errorForma = true; }
+    finally {
+      this.comparando = false;
+      this.cdr.markForCheck();
+    }
   }
 
   async cargarEvolucion() {

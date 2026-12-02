@@ -1,0 +1,58 @@
+<ion-header><ion-toolbar color="danger"><ion-title>{{ 'v2.encyclopedia' | t }}</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="ultimate-workbench">
+    <label>{{ 'v2.encyclopedia' | t }}
+      <select [(ngModel)]="grupo" (ngModelChange)="elegir()" [disabled]="ocupado()">
+        @for (g of grupos; track g.id) { <option [value]="g.id">{{ g.label | t }}</option> }
+      </select>
+    </label>
+    @if (grupo === 'format') {
+      <label>{{ 'v2.formats' | t }}
+        <select #formato (change)="abrir(formato.value)" [disabled]="ocupado()">
+          <option value="">—</option>
+          @for (f of formatos; track f.id) { <option [value]="f.id">{{ f.name }}</option> }
+        </select>
+      </label>
+    } @else {
+      <div>
+        <label>{{ 'v2.encySearch' | t }}
+          <input [(ngModel)]="consulta" maxlength="80" (keydown.enter)="abrir()" />
+        </label>
+        <div class="workbench-actions"><button type="button" (click)="abrir()" [disabled]="ocupado() || !consulta.trim()">{{ 'v2.search' | t }}</button></div>
+      </div>
+    }
+    @if (ocupado()) { <p role="status">{{ 'comun.cargando' | t }}…</p> }
+    @if (error()) { <p role="alert">{{ 'v2.encyError' | t }}</p> }
+    @if (ficha(); as f) {
+      <article class="workbench-card">
+        <h1>{{ nombre(f) }}</h1>
+        @if (f.sprites?.default) { <img width="48" height="48" [src]="f.sprites.default" [alt]="nombre(f)" loading="lazy" /> }
+        <p>{{ descripcion(f) || ('comun.sinDatos' | t) }}</p>
+        @if (f.type) { <p>{{ nombres.tipo(f.type.name) }} · {{ ('v2.' + f.damage_class?.name) | t }}</p> }
+        @if (f.generation) { <p>{{ 'v2.generation' | t }} · {{ f.generation.name }}</p> }
+        @if (f.category) { <p>{{ nombres.formatear(f.category.name) }}</p> }
+        @if (f.pp !== undefined && f.pp !== null) {
+          <p>{{ 'v2.power' | t }} {{ f.power ?? '—' }} · {{ 'v2.accuracy' | t }} {{ f.accuracy ?? '—' }} · {{ f.pp }} PP · {{ 'v2.priority' | t }} {{ f.priority }}</p>
+        }
+        @if (f.pokemon?.length || f.learned_by_pokemon?.length) {
+          <details><summary>Pokémon</summary>
+            <ul>
+              @for (p of f.pokemon; track p.pokemon.name) {
+                <li>{{ nombres.formatear(p.pokemon.name) }} @if (p.is_hidden) { · {{ 'detalle.oculta' | t }} }</li>
+              }
+              @for (p of f.learned_by_pokemon; track p.name) { <li>{{ nombres.formatear(p.name) }}</li> }
+            </ul>
+          </details>
+        }
+      </article>
+    }
+    @if (regla(); as r) {
+      <article class="workbench-card">
+        <h1>{{ r.nombre }}</h1>
+        <p>Pokémon Showdown · @pkmn/sim 0.11.0</p>
+        <h2>{{ 'v2.rules' | t }}</h2><ul>@for (regla of r.reglas; track $index) { <li>{{ regla }}</li> }</ul>
+        <h2>{{ 'v2.bans' | t }}</h2><ul>@for (regla of r.prohibiciones; track $index) { <li>{{ regla }}</li> }</ul>
+      </article>
+    }
+  </main>
+</ion-content>

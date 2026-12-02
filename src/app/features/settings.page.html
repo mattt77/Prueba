@@ -1,0 +1,36 @@
+<ion-header><ion-toolbar color="danger"><ion-title>{{ 'v2.settings' | t }}</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="ultimate-workbench">
+    <section class="workbench-card">
+      <h2>{{ 'tema.titulo' | t }}</h2>
+      <div class="workbench-actions"><button type="button" (click)="idioma.elegir(false)">Idioma / Language</button></div>
+      <label>{{ 'tema.titulo' | t }}
+        <select [ngModel]="tema.tema" (ngModelChange)="tema.cambiar($event)">
+          @for (opcion of ['sistema', 'claro', 'oscuro']; track opcion) {
+            <option [value]="opcion">{{ ('tema.' + opcion) | t }}</option>
+          }
+        </select>
+      </label>
+    </section>
+    <section class="workbench-card">
+      <h2>{{ 'v2.backup' | t }}</h2>
+      <div class="workbench-actions"><button type="button" (click)="exportar()">{{ 'v2.backupExport' | t }}</button></div>
+      <label>{{ 'v2.backupOpen' | t }}
+        <input #respaldo type="file" accept=".json,application/json" [disabled]="ocupado()" (change)="examinar(respaldo)" />
+      </label>
+      @if (vista(); as v) {
+        <p>{{ 'tabs.equipo' | t }} {{ v.equipos.length }} · {{ 'trivia.partidas' | t }} {{ v.partidas.length }} · {{ 'trivia.tusFichas' | t }} {{ v.fichas }}</p>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="equipos" /> {{ 'tabs.equipo' | t }}</label>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="progreso" /> {{ 'v2.progress' | t }}</label>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="preferencias" /> {{ 'v2.preferences' | t }}</label>
+        <label class="workbench-toggle"><input type="checkbox" [(ngModel)]="confirmar" /> {{ 'v2.backupConfirm' | t }}</label>
+        <div class="workbench-actions"><button type="button" [disabled]="!confirmar || !(equipos || progreso || preferencias)" (click)="restaurar()">{{ 'v2.backupRestore' | t }}</button></div>
+      }
+    </section>
+    <section class="workbench-card">
+      <h2>{{ 'v2.cache' | t }}</h2><p>{{ 'v2.cacheHelp' | t }}</p>
+      <div class="workbench-actions"><button type="button" (click)="limpiar()">{{ 'v2.cacheClear' | t }}</button></div>
+    </section>
+    @if (mensaje()) { <p role="status">{{ mensaje() | t }}</p> }
+  </main>
+</ion-content>
