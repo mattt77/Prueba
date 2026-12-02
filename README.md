@@ -1,4 +1,4 @@
-# Pokédex Ultimate
+# Pokédex Ultimate 2.0
 
 Proyecto final de Programación VI de **Mateo Sebastián Rojas Cáceres**. Aplicación bilingüe para explorar Pokémon, preparar equipos y jugar rondas de trivia con fichas shiny. Funciona en el navegador y se empaqueta para Android con Capacitor.
 
@@ -7,16 +7,29 @@ Proyecto final de Programación VI de **Mateo Sebastián Rojas Cáceres**. Aplic
 - **Trivia** con tres dificultades y rondas de diez preguntas. La ruleta incluye siluetas, tipos, generaciones, evoluciones, habilidades, efectividades, estadísticas y pistas según la dificultad. Una ronda perfecta entrega una ficha en Fácil o Normal y dos en Difícil. El historial registra récord y porcentaje de aciertos.
 - **Preferencias** de idioma y tema claro, oscuro o del sistema. Capacitor Preferences guarda equipos, configuraciones e historial y permite recuperar los datos de la versión que usaba localStorage.
 
+## Expansión 2.0
+
+- **Battle Lab**. Combate individual local con equipos guardados o texto Showdown, tres heurísticas de CPU, validación por formato, generación Random Battle Gen 9, simulaciones por lotes y repeticiones.
+- **Herramientas**. Daño con @smogon/calc y comparación de velocidad Gen 9, con inversión mínima de EV para el objetivo seleccionado.
+- **Más**. Trivia, enciclopedia competitiva, análisis defensivo con candidatos, perfil del entrenador y configuración. Los respaldos JSON y las respuestas consultadas de PokéAPI permanecen en el dispositivo.
+- **Pokédex y equipos**. El árbol evolutivo muestra los requisitos devueltos por PokéAPI, la ficha compara formas y el editor permite guardar un formato competitivo.
+
+Guías de la rama: [estado y continuación](docs/estado-implementacion-v2.md), [arquitectura y licencias](docs/arquitectura-v2.md), [Battle Lab](docs/battle-lab.md) y [validaciones](docs/cambios-v2.md).
+
+| Battle Lab | Daño | Enciclopedia |
+| --- | --- | --- |
+| ![Combate local](docs/capturas-v2/battle-lab.png) | ![Rango de daño](docs/capturas-v2/calculadora.png) | ![Rayo en la enciclopedia](docs/capturas-v2/enciclopedia.png) |
+
 ## Instalación y ejecución
 
-Usa Node.js **24.22.3**, la versión verificada, y npm **11.19.1**. El lockfile fija Angular **22.2.6**, Angular CLI **22.2.7**, Ionic Angular **9.0.12**, Ionic CLI **7.2.1**, TypeScript **6.0.3**, RxJS **7.8.2**, Capacitor **8.6.2** (Android **8.6.3**) y Preferences **8.0.1**.
+Usa Node.js **24.22.3**, la versión verificada, y npm **11.19.1**. El lockfile fija Angular **22.2.6**, Angular CLI **22.2.7**, Ionic Angular **9.0.12**, TypeScript **6.0.3**, RxJS **7.8.2**, Capacitor **8.6.2** (Android **8.6.3**) y Preferences **8.0.1**.
 
 ```bash
 npm ci
-npx ionic serve
+npm start
 ```
 
-Ionic sirve el proyecto en el puerto 8100. El navegador debe poder acceder a `pokeapi.co` y `raw.githubusercontent.com` para cargar los datos y las imágenes. Si el directorio personal del entorno es de solo lectura, configura `IONIC_CONFIG_DIRECTORY` con un directorio escribible.
+El servidor de desarrollo usa el puerto 4200 por defecto. Playwright utiliza el 8100. El navegador debe poder acceder a `pokeapi.co` y `raw.githubusercontent.com` para cargar los datos y las imágenes.
 
 ### Producción y APK
 
@@ -35,12 +48,13 @@ En Windows usa `gradlew.bat assembleDebug`. El APK de depuración aparece en `an
 
 ```bash
 npm run lint
+npm run typecheck
 npm test -- --watch=false
 npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright inicia Ionic CLI y usa respuestas pequeñas obtenidas de PokéAPI para hacer las pruebas reproducibles. Si ya tienes Chromium compatible instalado, puedes configurar `CHROMIUM_PATH` con la ruta del ejecutable. Los tests cubren navegación, filtros, ficha, tipos, idioma, tema, recuperación de errores, equipos y una ronda completa con fichas. Vitest verifica además los seis multiplicadores, límites competitivos, migración, recuperación y contabilidad de fichas.
+Playwright inicia el servidor Angular y usa respuestas pequeñas obtenidas de PokéAPI para hacer las pruebas reproducibles. Si ya tienes Chromium compatible instalado, puedes configurar `CHROMIUM_PATH` con la ruta del ejecutable. Los tests cubren navegación, filtros, ficha, tipos, idioma, tema, recuperación de errores, equipos y una ronda completa con fichas. Vitest verifica además los seis multiplicadores, límites competitivos, migración, recuperación y contabilidad de fichas.
 
 ## Datos y arquitectura
 
@@ -74,7 +88,7 @@ La app conserva los NgModules de las páginas existentes y usa un componente sta
 
 ## Capturas
 
-Capturadas en Chromium desde la aplicación ejecutada con Ionic CLI y respuestas reproducibles de PokéAPI.
+Estas capturas de la versión anterior se tomaron en Chromium con Ionic CLI y respuestas reproducibles de PokéAPI.
 
 | Catálogo | Ficha | Tipos |
 | --- | --- | --- |
@@ -86,7 +100,7 @@ Capturadas en Chromium desde la aplicación ejecutada con Ionic CLI y respuestas
 
 ## Alcance competitivo y créditos
 
-El análisis de roles estima la orientación de los miembros a partir de sus estadísticas. La cobertura calcula efectividades por tipo y excluye movimientos de estado. Es una ayuda para comparar equipos. La sintaxis Showdown y las comprobaciones de datos de PokéAPI son independientes de la legalidad en una generación, formato o reglamento concreto. Algunas formas requieren alias específicos y los atributos históricos como `Happiness`, `Dynamax Level` y `Gigantamax` quedan fuera de la importación actual.
+El análisis de roles estima la orientación de los miembros a partir de sus estadísticas. La cobertura calcula efectividades por tipo y excluye movimientos de estado. Es una ayuda para comparar equipos. La sintaxis Showdown y las comprobaciones de datos de PokéAPI son independientes de la legalidad en una generación, formato o reglamento concreto. Los atributos históricos `Happiness`, `Dynamax Level` y `Gigantamax` se conservan cuando aparecen en el texto. Aún quedan variantes con alias específicos y diagnósticos de formato en inglés.
 
 La aplicación evoluciona el [proyecto original de Mateo Sebastián Rojas Cáceres](https://github.com/mattt77/Tp_Programaci-nVI). El [proyecto Pokédex de Victor Carlos Benitez Rivarola](https://github.com/Vbenitez1/Pokedex) sirvió de referencia para tipos, standalone, Preferences y Playwright. Las implementaciones son propias. Los datos provienen de [PokéAPI](https://pokeapi.co/) y las ilustraciones del [repositorio Sprites](https://github.com/PokeAPI/sprites). Pokémon pertenece a sus respectivos titulares. Este proyecto es académico.
 

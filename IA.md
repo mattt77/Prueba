@@ -103,3 +103,11 @@ Se utilizó OpenAI Codex para auditar el repositorio base de Mateo Sebastián Ro
 - **Correcciones durante las pruebas**. Se corrigieron la propagación del idioma con signals, la propiedad compartida entre el equipo recién creado y el estado guardado, la transición entre el modal de importación y la confirmación, y los proveedores y APIs de scroll que le faltaban al entorno de pruebas de la Pokédex.
 - **Referencia**. Se estudió el diseño de [Vbenitez1/Pokedex](https://github.com/Vbenitez1/Pokedex) para integrar tipos, standalone, Preferences y Playwright. La auditoría documenta las decisiones y los commits base.
 - **Evidencias**. Los resultados ejecutados, las condiciones de la compilación y los límites se detallan en [el registro de cambios](docs/cambios.md). Las capturas fueron tomadas durante la ejecución de Playwright con respuestas de prueba derivadas de PokéAPI.
+
+## Expansión Ultimate 2.0
+
+Codex revisó el repositorio de destino `mattt77/Prueba`, ejecutó las pruebas base, probó las dependencias competitivas y desarrolló la rama `feature/pokedex-ultimate-v2`. El [prompt de la expansión](docs/prompt-pokedex-ultimate-v2.md) se conserva como referencia.
+
+El trabajo asistido comprende navegación y rutas, integración de motores externos y worker, simulación, repeticiones, herramientas de daño y velocidad, análisis defensivo, enciclopedia, evoluciones, formas, perfil, respaldos, caché, CI y pruebas. Los diagnósticos de la etapa de verificación llevaron a separar el encabezado de victoria del anuncio accesible, quitar una dependencia de desarrollo con avisos, ajustar los selectores de prueba y ejecutar la integración de PokéAPI a través del proxy de la instancia.
+
+Las [pruebas y métricas](docs/cambios-v2.md) y el [estado de implementación](docs/estado-implementacion-v2.md) registran lo verificado y las funcionalidades pendientes. Las capturas nuevas proceden de Chromium. La imagen de la enciclopedia usa datos de PokéAPI obtenidos durante la prueba.
