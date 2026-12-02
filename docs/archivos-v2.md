@@ -2,7 +2,7 @@
 
 Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 
-## Creados (60)
+## Creados (65)
 
 - `.github/workflows/android.yml`
 - `.github/workflows/quality.yml`
@@ -21,6 +21,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `docs/multijugador.md`
 - `docs/prompt-pokedex-ultimate-v2.md`
 - `ngsw-config.json`
+- `scripts/medir-arranque-v2.cjs`
 - `server/main.ts`
 - `server/rooms.test.ts`
 - `server/rooms.ts`
@@ -36,6 +37,8 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/engines/engines.spec.ts`
 - `src/app/engines/room-protocol.ts`
 - `src/app/engines/team-analysis.ts`
+- `src/app/engines/team-generator.spec.ts`
+- `src/app/engines/team-generator.ts`
 - `src/app/features/analysis.page.html`
 - `src/app/features/analysis.page.ts`
 - `src/app/features/battle-lab.page.html`
@@ -59,6 +62,8 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/services/descarga-generacion.service.ts`
 - `src/app/services/experiencia.service.ts`
 - `src/app/services/logros.service.ts`
+- `src/app/services/metajuego.service.spec.ts`
+- `src/app/services/metajuego.service.ts`
 - `src/app/utils/descargar-archivo.ts`
 - `src/app/utils/imagen-equipo.ts`
 - `src/app/workers/battle.worker.ts`

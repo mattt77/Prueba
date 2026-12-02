@@ -8,9 +8,9 @@ La rama parte de `efe7d80`, la versión estable de `Prueba/main`. Amplía el cat
 |---|---|
 | `npm ci` con Node 24.22.3 y npm 11.19.1 | Correcta, 500 paquetes |
 | `npm run lint` y `npm run typecheck` | Correctos |
-| `npm test -- --watch=false` | 25 pruebas en 9 archivos |
+| `npm test -- --watch=false` | 46 pruebas en 11 archivos |
 | `npm run test:server` | 1 prueba HTTP de autorización, privacidad, validación y reconexión |
-| `CHROMIUM_PATH=/usr/bin/chromium POKEAPI_LIVE=1 TEST_PWA=1 npm run test:e2e` | 15 recorridos |
+| `CHROMIUM_PATH=/usr/bin/chromium POKEAPI_LIVE=1 META_LIVE=1 TEST_PWA=1 npm run test:e2e` | 18 recorridos |
 | `npm audit --audit-level=high` | 0 vulnerabilidades reportadas |
 | `ionic serve` | Servidor de desarrollo iniciado con Ionic CLI 7.2.1. La respuesta HTTP incluyó el índice de la aplicación |
 | `npm run build` | Correcto, con avisos de Browserslist y de dependencias CommonJS de los motores |
@@ -20,9 +20,11 @@ La rama parte de `efe7d80`, la versión estable de `Prueba/main`. Amplía el cat
 
 Se fijó `tar` 8.0.5 exclusivamente en la dependencia de desarrollo `@capacitor/cli` 8.6.2. Se comprobó la extracción de la plantilla Android con el código de la CLI además de la instalación limpia y la sincronización de Capacitor.
 
-El APK de depuración se generó en `android/app/build/outputs/apk/debug/app-debug.apk`. Pesa 7.501.514 bytes. SHA-256: `20005e04f169c6ce2522d23a09f45e77903ed4643fa229c0567bed401d83c5b6`. Mantiene el identificador `com.mateo.pokedex` y los campos de versión del proyecto nativo base. La ejecución en Android queda pendiente porque la instancia carece de emulador, aceleración KVM y dispositivo conectado.
+El APK de depuración se generó en `android/app/build/outputs/apk/debug/app-debug.apk`. Pesa 7.503.555 bytes. SHA-256: `64b137161a53ac1da99d4e6d06cd1eb665211eb64d1e8e62142bca026bb205eb`. Mantiene el identificador `com.mateo.pokedex` y los campos de versión del proyecto nativo base. La ejecución en Android queda pendiente porque la instancia carece de emulador, aceleración KVM y dispositivo conectado.
 
 Playwright consultó Thunderbolt en PokéAPI y verificó la traducción «Rayo» y potencia 90. Si existe `HTTPS_PROXY`, la prueba obtiene la respuesta real con curl y la entrega al navegador. El escenario PWA desconecta Chromium tras instalar el Service Worker, recarga una ruta de producción y vuelve a abrir el catálogo. Los recorridos adicionales comprueban una generación descargada, trivia con datos locales, un turno entre dos sesiones aisladas de navegador, reanudación de la sala, intercambio por QR y respaldo. Las imágenes en el README proceden de las pruebas en Chromium.
+
+En la ampliación competitiva, Vitest verificó los diez modos de generación y la legalidad en los ocho reglamentos ofrecidos. Playwright generó un monotipo reproducible, guardó sus seis integrantes mediante PokéAPI, comprobó la validación OU y cargó Headlong Rush para Great Tusk desde las estadísticas reales de Gen 9 OU publicadas por pkmn.
 
 La primera entrega de la rama, `710c559`, registró 19 pruebas unitarias y 9 recorridos Playwright. Los flujos de GitHub Actions están en `.github/workflows` y la ejecución remota de esta rama queda pendiente de publicación.
 
@@ -30,13 +32,25 @@ La primera entrega de la rama, `710c559`, registró 19 pruebas unitarias y 9 rec
 
 | Métrica del build de producción | Base | Rama 2.0 |
 |---|---:|---:|
-| Chunks iniciales | 1,36 MB | 1,46 MB |
-| Transferencia inicial estimada por Angular | 239,40 kB | 266,03 kB |
+| Chunks iniciales | 1,36 MB | 1,47 MB |
+| Transferencia inicial estimada por Angular | 239,40 kB | 267,46 kB |
 | Motor de Battle Lab (worker) | — | 6,61 MB, 693,99 kB estimados |
 | Generador de Random Battle (worker bajo demanda) | — | 1,06 MB, 98,81 kB estimados |
 | Motor de cálculo (worker) | — | 521,27 kB, 93,55 kB estimados |
 
-La compilación base tardó 5,215 s y la última 25,346 s. La segunda se ejecutó junto con Vitest e Ionic en la misma instancia. Son tiempos observados de compilación y no permiten medir el coste para el usuario. Quedan pendientes mediciones comparables de arranque, memoria, batería y fluidez en Android.
+La compilación base preparada para la comparación tardó 6,124 s y la última 16,592 s. La segunda se ejecutó junto con Vitest. Son tiempos observados de compilación. Quedan pendientes mediciones de batería y fluidez en Android.
+
+### Arranque del catálogo en Chromium
+
+Se compararon los dos builds de producción servidos en loopback con Chromium 156, viewport de 390 × 844, idioma ya seleccionado, contexto nuevo en cada muestra y respuestas reproducibles de PokéAPI. Se bloqueó el Service Worker y la carga externa de sprites. Tras una visita de calentamiento por build, se alternaron cinco visitas por versión y se tomó la mediana. El heap se leyó mediante CDP tras solicitar la recolección de basura.
+
+| Mediana | Base `efe7d80` | Ultimate 2.0 |
+|---|---:|---:|
+| Primera pintura con contenido | 304 ms | 304 ms |
+| Primera tarjeta de Bulbasaur visible | 384,50 ms | 404,00 ms |
+| Heap de JavaScript | 6,26 MiB | 6,53 MiB |
+
+Sirve cada carpeta `www` con [web-preview.cjs](../server/web-preview.cjs) desde su raíz de proyecto y asigna un `TEST_WEB_PORT` distinto. Ejecuta `CHROMIUM_PATH=/usr/bin/chromium node scripts/medir-arranque-v2.cjs URL_BASE URL_V2`. La medición caracteriza el catálogo en esta instancia. El rendimiento del motor y el consumo energético requieren escenarios propios.
 
 ## Referencias
 

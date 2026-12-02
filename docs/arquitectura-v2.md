@@ -15,6 +15,8 @@ Los módulos de v1 conservan sus rutas. Las pantallas nuevas están en `src/app/
 | Copias | JSON versionado, encabezado y SHA-256 del contenido. El digest detecta alteración accidental. No establece identidad o autenticidad del archivo |
 | Colección | Mantiene los equipos en Preferences. Importa Showdown con vista previa y control de saldo y exporta texto, QR y PNG. La lectura de QR de una imagen ocurre localmente |
 | Competitivo | Legalidad diferenciada de validación estructural y del análisis de resistencias. El formato persistido por equipo se aplica al abrir Battle Lab |
+| Generación | `team-generator.ts` combina sets existentes de `@pkmn/randoms` en el worker. El modo reglamentado usa `TeamValidator` por set y para todo el equipo |
+| Estadísticas de uso | `MetajuegoService` consulta hasta un formato por acción. Valida la respuesta y conserva en memoria hasta tres resúmenes acotados |
 
 ## Datos, privacidad y licencias
 
@@ -23,3 +25,5 @@ La caché guarda respuestas públicas de PokéAPI. Equipos, saldos, perfiles y r
 Dependencias de motor fijadas: [@pkmn/sim y @pkmn/randoms 0.11.0](https://github.com/pkmn/ps) y [@smogon/calc 0.12.0](https://github.com/smogon/damage-calc), con licencia MIT. El protocolo y las reglas proceden de Pokémon Showdown. PokéAPI abastece el catálogo y la enciclopedia. Se conservan los créditos originales del README.
 
 La app web usa Angular Service Worker 22.2.6. La colección usa [uqr 0.1.3](https://github.com/unjs/uqr) (MIT) y [jsQR 1.4.0](https://github.com/cozmo/jsQR) (Apache-2.0) para generar y leer códigos QR.
+
+Los datos agregados de uso de Smogon se consultan desde el [repositorio público de pkmn](https://github.com/pkmn/smogon/tree/main/data/stats). El proyecto fuente identifica los datos agregados como dominio público. El informe muestra formato, partidas y fecha de consulta. Las frecuencias de especies y movimientos proceden de conteos separados.

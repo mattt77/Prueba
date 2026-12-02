@@ -28,6 +28,8 @@ En Configuración puedes descargar generaciones. La enciclopedia puede guardar f
 
 La colección Showdown permite importar varios equipos, previsualizar cambios y exportar texto, QR o una ficha PNG. Las herramientas competitivas incluyen selección manual de EV e IV, comparación de configuraciones y una estimación de amenazas para equipos guardados.
 
+El generador admite diez modalidades y puede guardar los equipos en el constructor. El análisis del metajuego es opcional y consulta estadísticas agregadas de Smogon por formato. Se pueden elegir movimientos frecuentes para preparar un escenario de amenaza.
+
 | Descargas por generación | Sala privada |
 | --- | --- |
 | ![Pantalla de descargas](docs/capturas-v2/descargas.png) | ![Creación de una sala privada local](docs/capturas-v2/sala-privada.png) |
@@ -67,7 +69,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Para incluir la prueba offline de producción, ejecuta primero `npm run build` y después `TEST_PWA=1 POKEAPI_LIVE=1 npm run test:e2e`.
+Para incluir la prueba offline de producción y comprobar los proveedores públicos, ejecuta primero `npm run build` y después `TEST_PWA=1 POKEAPI_LIVE=1 META_LIVE=1 npm run test:e2e`.
 
 Playwright inicia el servidor Angular y usa respuestas pequeñas obtenidas de PokéAPI para hacer las pruebas reproducibles. Si ya tienes Chromium compatible instalado, puedes configurar `CHROMIUM_PATH` con la ruta del ejecutable. Los tests cubren navegación, filtros, ficha, tipos, idioma, tema, recuperación de errores, equipos y una ronda completa con fichas. Vitest verifica además los seis multiplicadores, límites competitivos, migración, recuperación y contabilidad de fichas.
 
@@ -78,6 +80,7 @@ Playwright inicia el servidor Angular y usa respuestas pequeñas obtenidas de Po
 | PokéAPI v2 | `/generation`, `/generation/{id}`, `/pokemon-species?limit=…&offset=…`, `/pokemon-species/{nombre}`, `/pokemon/{id-o-nombre}`, `/pokemon?limit=…` |
 | PokéAPI v2 | `/type/{tipo}`, `/evolution-chain/{id}`, `/ability/{id-o-nombre}`, `/item/{id-o-nombre}`, `/move/{id-o-nombre}` |
 | PokéAPI Sprites | Arte oficial normal y shiny. El catálogo tiene una imagen de reemplazo local |
+| Smogon Usage Stats, distribuidos por pkmn | `data/stats/{formato}.json` a través de GitHub. Incluye uso ponderado y frecuencias de movimientos |
 | Diccionarios locales | `src/assets/data/nombres-{es,en}.json`, regenerables con `node scripts/generar-nombres.mjs` |
 | Capacitor Preferences | Estado personal versionado, con migración desde las antiguas claves de localStorage |
 
