@@ -2,7 +2,7 @@
 
 Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 
-## Creados (65)
+## Creados (67)
 
 - `.github/workflows/android.yml`
 - `.github/workflows/quality.yml`
@@ -30,6 +30,7 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/core/cache-pokemon.ts`
 - `src/app/core/descargas-pokemon.ts`
 - `src/app/core/replay-store.ts`
+- `src/app/directives/arte-pokemon.directive.ts`
 - `src/app/engines/battle-engine.ts`
 - `src/app/engines/battle-protocol.ts`
 - `src/app/engines/damage-engine.ts`
@@ -64,13 +65,14 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/services/logros.service.ts`
 - `src/app/services/metajuego.service.spec.ts`
 - `src/app/services/metajuego.service.ts`
+- `src/app/utils/arte-pokemon.ts`
 - `src/app/utils/descargar-archivo.ts`
 - `src/app/utils/imagen-equipo.ts`
 - `src/app/workers/battle.worker.ts`
 - `src/app/workers/damage.worker.ts`
 - `src/environments/fuentes.ts`
 
-## Modificados (41)
+## Modificados (44)
 
 - `IA.md`
 - `README.md`
@@ -95,6 +97,9 @@ Comparación con `efe7d80`, la versión estable de `Prueba/main`.
 - `src/app/services/pokemon.service.ts`
 - `src/app/services/showdown.service.ts`
 - `src/app/services/trivia.service.ts`
+- `src/app/tab1/tab1.module.ts`
+- `src/app/tab1/tab1.page.html`
+- `src/app/tab1/tab1.page.scss`
 - `src/app/tab1/tab1.page.ts`
 - `src/app/tab2/editor-equipo/editor-equipo.page.html`
 - `src/app/tab2/editor-equipo/editor-equipo.page.ts`

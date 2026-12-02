@@ -26,6 +26,8 @@ Battle Lab incluye dobles con selección de objetivos, dos jugadores en el mismo
 
 En Configuración puedes descargar generaciones. La enciclopedia puede guardar fichas competitivas individuales y la versión web de producción usa un Service Worker. [Usar sin conexión](docs/modo-offline.md).
 
+El catálogo renderiza las filas cercanas al lector mientras conserva el scroll infinito. Las descargas pueden incluir arte normal y shiny, y el historial de salas conserva el resultado de cada jugador tras cerrar la sesión local.
+
 La colección Showdown permite importar varios equipos, previsualizar cambios y exportar texto, QR o una ficha PNG. Las herramientas competitivas incluyen selección manual de EV e IV, comparación de configuraciones y una estimación de amenazas para equipos guardados.
 
 El generador admite diez modalidades y puede guardar los equipos en el constructor. El análisis del metajuego es opcional y consulta estadísticas agregadas de Smogon por formato. Se pueden elegir movimientos frecuentes para preparar un escenario de amenaza.
@@ -57,6 +59,14 @@ bash ./gradlew assembleDebug
 ```
 
 En Windows usa `gradlew.bat assembleDebug`. El APK de depuración aparece en `android/app/build/outputs/apk/debug/app-debug.apk`. Para abrir el proyecto en Android Studio, ejecuta `npx cap open android` desde la raíz, después de compilar y sincronizar. Conserva el identificador `com.mateo.pokedex` para que Android pueda asociar los datos a la misma aplicación cuando se actualiza con una firma compatible.
+
+Inicia un emulador o conecta un dispositivo con depuración USB. Estos comandos, ejecutados desde la raíz, verifican la conexión, instalan el APK y abren la aplicación.
+
+```bash
+adb devices
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -W -n com.mateo.pokedex/.MainActivity
+```
 
 ### Pruebas
 

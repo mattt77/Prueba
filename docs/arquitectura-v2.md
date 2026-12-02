@@ -10,8 +10,9 @@ Los módulos de v1 conservan sus rutas. Las pantallas nuevas están en `src/app/
 | Salas | `server/rooms.ts` conserva los combates activos en memoria, valida el token de cada jugador y expone una vista distinta por participante. `room-protocol.ts` define la interfaz HTTP. La página consulta el estado periódicamente durante la partida |
 | Enciclopedia | PokéAPI para movimientos, objetos y habilidades. El worker devuelve los datos de formato de Showdown |
 | Estado | Preferences conserva el esquema compatible de v1. Perfil, medallas, historial de consultas y preferencias visuales son campos opcionales. Se valida el JSON antes de aplicar cambios |
-| Caché y repeticiones | `pokedex-cache` conserva hasta 300 respuestas, con límite por respuesta y vigencia de 7 días. `pokedex-replays` almacena las repeticiones locales. Son bases independientes de equipos y saldo |
-| PWA y descargas | Angular Service Worker guarda la aplicación web compilada. `descargas-pokemon` usa IndexedDB para las generaciones y fichas competitivas guardadas explícitamente. La aplicación nativa usa el contenido web empaquetado |
+| Caché y repeticiones | `pokedex-cache` conserva hasta 300 respuestas, con límite por respuesta y vigencia de 7 días. `pokedex-replays` conserva repeticiones locales y resultados de salas en almacenes separados |
+| PWA y descargas | Angular Service Worker guarda la aplicación web compilada. `pokedex-descargas` usa IndexedDB para las generaciones, sus imágenes PNG opcionales y las fichas competitivas guardadas explícitamente. La aplicación nativa usa el contenido web empaquetado |
+| Catálogo virtual | La cuadrícula usa alturas de fila constantes para calcular la ventana montada a partir del scroll de Ionic. Recalcula las columnas al redimensionar y mantiene el foco al atravesar una fila virtual con Tab |
 | Copias | JSON versionado, encabezado y SHA-256 del contenido. El digest detecta alteración accidental. No establece identidad o autenticidad del archivo |
 | Colección | Mantiene los equipos en Preferences. Importa Showdown con vista previa y control de saldo y exporta texto, QR y PNG. La lectura de QR de una imagen ocurre localmente |
 | Competitivo | Legalidad diferenciada de validación estructural y del análisis de resistencias. El formato persistido por equipo se aplica al abrir Battle Lab |
