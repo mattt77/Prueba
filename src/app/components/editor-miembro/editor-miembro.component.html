@@ -67,10 +67,18 @@
             }
           </ion-select>
           <ion-button fill="outline" expand="block" [attr.aria-expanded]="selectorObjetos" (click)="alternarObjetos()">
+            @if (objetoSeleccionado; as actual) {
+              <span slot="start" class="objeto-equipado-icono">
+                <ng-container [ngTemplateOutlet]="iconoObjeto" [ngTemplateOutletContext]="{ $implicit: actual }" />
+              </span>
+            }
             {{ 'miembro.objeto' | t }} · {{ nombreObjetoActual }}
           </ion-button>
           @if (objetoProhibido(objetoSeleccionado)) {
             <p class="objeto-aviso">{{ 'miembro.objetoProhibido' | t }}</p>
+          }
+          @if (miembro.objeto && !objetoSeleccionado?.competitivo) {
+            <p class="objeto-aviso">{{ 'miembro.objetoAnterior' | t }}</p>
           }
           @if (selectorObjetos) {
             <section class="selector-objetos" [attr.aria-label]="'miembro.objeto' | t">
@@ -82,8 +90,11 @@
               @for (objeto of objetosFiltrados.slice(0, limiteObjetos); track objeto.clave) {
                 <button type="button" class="objeto-opcion" [attr.aria-pressed]="objetoSeleccionado === objeto"
                   (click)="elegirObjeto(objeto)">
-                  {{ nombreObjeto(objeto) }}
-                  @if (objetoProhibido(objeto)) { <small>{{ 'miembro.objetoProhibido' | t }}</small> }
+                  <ng-container [ngTemplateOutlet]="iconoObjeto" [ngTemplateOutletContext]="{ $implicit: objeto }" />
+                  <span>
+                    {{ nombreObjeto(objeto) }}
+                    @if (objetoProhibido(objeto)) { <small>{{ 'miembro.objetoProhibido' | t }}</small> }
+                  </span>
                 </button>
               } @empty {
                 <p class="objeto-aviso" role="status">{{ 'miembro.objetosVacio' | t }}</p>
@@ -95,6 +106,14 @@
               }
             </section>
           }
+          <ng-template #iconoObjeto let-objeto>
+            @if (spritesNoDisponibles.has(objeto.clave)) {
+              <ion-icon class="objeto-icono" name="cube-outline" aria-hidden="true" />
+            } @else {
+              <img class="objeto-icono" [src]="spritesObjetosUrl + '/' + objeto.clave + '.png'" alt="" loading="lazy"
+                width="24" height="24" (error)="spritesNoDisponibles.add(objeto.clave)" />
+            }
+          </ng-template>
           @if (permiteTera) {
             <ion-select [label]="'miembro.tera' | t" [value]="miembro.tera ?? ''"
               (ionChange)="miembro.tera = $event.detail.value || undefined">

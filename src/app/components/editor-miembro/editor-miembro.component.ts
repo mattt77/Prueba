@@ -1,5 +1,8 @@
-import { OBJETOS_EQUIPABLES, ObjetoEquipable } from '../../data/objetos-equipables';
-import { buscarObjetoEquipable } from '../../utils/objetos-equipables';
+import { addIcons } from 'ionicons';
+import { cubeOutline } from 'ionicons/icons';
+import { environment } from '../../../environments/environment';
+import { ObjetoEquipable } from '../../data/objetos-equipables';
+import { buscarObjetoEquipable, OBJETOS_COMPETITIVOS } from '../../utils/objetos-equipables';
 import { claveShowdown } from '../../utils/showdown';
 import { PokemonDetalle } from '../../models/pokemon.model';
 import { IdiomaService } from '../../services/idioma.service';
@@ -47,6 +50,8 @@ export class EditorMiembroComponent implements OnInit {
   selectorObjetos = false;
   objetosFiltrados: ObjetoEquipable[] = [];
   limiteObjetos = 30;
+  readonly spritesObjetosUrl = environment.spritesObjetosUrl;
+  readonly spritesNoDisponibles = new Set<string>();
   guardando = false;
   campoInvalido = '';
   nombresHabilidades: Record<string, string> = {};
@@ -74,7 +79,7 @@ export class EditorMiembroComponent implements OnInit {
     private alerta: AlertController,
     private idioma: IdiomaService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { addIcons({ cubeOutline }); }
 
   ngOnInit() {
     this.slots = this.posiciones.map((i) => this.miembro.ataques[i] ?? '');
@@ -218,9 +223,10 @@ export class EditorMiembroComponent implements OnInit {
   filtrarObjetos(texto: string) {
     const consulta = claveShowdown(texto);
     const collator = new Intl.Collator(this.idioma.idioma);
-    const actual = consulta ? undefined : this.objetoSeleccionado;
+    const equipado = this.objetoSeleccionado;
+    const actual = !consulta && equipado?.competitivo ? equipado : undefined;
     this.limiteObjetos = 30;
-    this.objetosFiltrados = OBJETOS_EQUIPABLES.filter((objeto) =>
+    this.objetosFiltrados = OBJETOS_COMPETITIVOS.filter((objeto) =>
       objeto !== actual && [objeto.clave, objeto.en, objeto.es].some((opcion) => opcion && claveShowdown(opcion).includes(consulta)),
     ).sort((a, b) => collator.compare(this.nombreObjeto(a), this.nombreObjeto(b)));
     if (actual) this.objetosFiltrados.unshift(actual);

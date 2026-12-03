@@ -69,7 +69,13 @@ El APK de esta revisión pesaba 7.503.946 bytes y su SHA-256 era `d987ef8408ea5f
 
 El editor y las herramientas muestran qué estadística sube un 10 % y cuál baja un 10 %. Las cinco naturalezas neutras aparecen como «Sin cambios». Las etiquetas y el cálculo comparten las mismas reglas. Vitest contrastó las 25 naturalezas con Showdown y Playwright comprobó la selección de Firme y su exportación como Adamant.
 
-El APK actualizado está en `android/app/build/outputs/apk/debug/app-debug.apk`. Su SHA-256 es `bc7cecb4bd28dc5ea3d2c78629de2b3fe3d88cdef72e13a03f4f39e58b8fdf02`. Su firma y 70 archivos del paquete web se verificaron. La ejecución interactiva en Android sigue pendiente.
+El APK de esta revisión tenía SHA-256 `bc7cecb4bd28dc5ea3d2c78629de2b3fe3d88cdef72e13a03f4f39e58b8fdf02`. Su firma y 70 archivos del paquete web se verificaron.
+
+## Objetos competitivos e iconos
+
+El selector ofrece 326 objetos con efectos al equiparlos en combate. Incluye objetos y mecánicas de generaciones anteriores. Los identificadores de las importaciones y equipos existentes se conservan. Playwright comprobó la exclusión de Fósil Domo, la carga del sprite de Restos y el icono genérico de respaldo.
+
+El APK actualizado está en `android/app/build/outputs/apk/debug/app-debug.apk`. Su SHA-256 es `efba9e2ccd63be4740dc1bbf27787ec3cb546c1237f44b683fd5e67a19f4dbbf`. Su firma y 70 archivos del paquete web se verificaron. La ejecución interactiva en Android sigue pendiente.
 
 ## Referencias
 

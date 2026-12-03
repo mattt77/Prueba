@@ -47,7 +47,9 @@
 }
 
 .objeto-opcion {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
   width: 100%;
   padding: .8rem 1rem;
   border-top: 1px solid var(--ion-color-light-shade);
@@ -69,6 +71,19 @@
 }
 
 .objeto-aviso { margin-inline: 1rem; }
+
+.objeto-icono {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.objeto-equipado-icono {
+  display: inline-flex;
+  margin-inline-end: .4rem;
+}
 
 .naturaleza::part(text) {
   white-space: normal;

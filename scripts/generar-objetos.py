@@ -30,11 +30,24 @@ def generar():
         import { FORMATOS, esFormatoLibre } from './src/app/engines/battle-protocol.ts';
         const formatos = FORMATOS.filter((f) => !esFormatoLibre(f.id))
           .map((f) => [f.id, new TeamValidator(f.id).ruleTable]);
+        // Estos efectos se aplican en el motor o en los movimientos, fuera del objeto.
+        const efectosExternos = new Set([
+          'bindingband', 'blunderpolicy', 'damprock', 'fullincense', 'gripclaw', 'heatrock',
+          'heavydutyboots', 'icyrock', 'laggingtail', 'lightclay', 'protectivepads',
+          'ringtarget', 'rustedshield', 'rustedsword', 'smoothrock', 'terrainextender',
+        ]);
+        function competitivo(item) {
+          return efectosExternos.has(item.id) || Boolean(item.megaStone || item.zMove || item.zMoveType ||
+            item.onPlate || item.onDrive || item.onMemory || item.isPrimalOrb || item.isGem ||
+            Object.entries(item).some(([clave, efecto]) =>
+              clave.startsWith('on') && clave !== 'onTakeItem' && typeof efecto === 'function'));
+        }
         // Showdown conserva Stick y Leek. PokéAPI usa el identificador stick para Leek.
         const objetos = Dex.items.all().filter((i) => i.gen > 0 && !i.isPokeball && i.id !== 'stick' &&
           !['CAP', 'Future', 'Custom'].includes(i.isNonstandard));
         console.log(JSON.stringify(objetos.map((item) => ({
           id: item.id, en: item.name,
+          competitivo: competitivo(item),
           prohibido: formatos.filter(([, reglas]) => reglas.isBanned('item:' + item.id)).map(([id]) => id),
         }))));
         """],
@@ -54,6 +67,8 @@ def generar():
         api = por_clave.get(item["id"]) or por_nombre.get(item["id"])
         clave = api["identifier"] if api else slug(item["en"], "-")
         objeto = {"clave": clave, "en": item["en"]}
+        if item["competitivo"]:
+            objeto["competitivo"] = True
         es = api and nombres.get((api["id"], idiomas["es"]))
         if es and es != item["en"]:
             objeto["es"] = es
@@ -68,6 +83,7 @@ export interface ObjetoEquipable {
   clave: string;
   en: string;
   es?: string;
+  competitivo?: true;
   prohibido?: readonly string[];
 }
 

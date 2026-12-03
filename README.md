@@ -28,7 +28,7 @@ En Configuración puedes descargar generaciones. La enciclopedia puede guardar f
 
 El catálogo renderiza las filas cercanas al lector mientras conserva el scroll infinito. Las descargas pueden incluir arte normal y shiny, y el historial de salas conserva el resultado de cada jugador tras cerrar la sesión local.
 
-En el editor de integrantes, **Objeto equipado** abre un catálogo que admite búsquedas en español e inglés y señala prohibiciones explícitas del formato. El catálogo se regenera con `python scripts/generar-objetos.py` a partir de PokéAPI y la versión de Showdown fijada en el proyecto.
+En el editor de integrantes, **Objeto equipado** abre un catálogo de objetos con efectos de combate, con búsqueda en español e inglés y avisos de prohibiciones explícitas del formato. El selector y el objeto equipado muestran un [sprite de PokéAPI](https://github.com/PokeAPI/sprites/tree/master/sprites/items) o un icono genérico cuando la imagen no carga. El catálogo se regenera con `python scripts/generar-objetos.py` a partir de PokéAPI y la versión de Showdown fijada en el proyecto.
 
 La colección Showdown permite importar varios equipos, previsualizar cambios y exportar texto, QR o una ficha PNG. Las herramientas competitivas incluyen selección manual de EV e IV, comparación de configuraciones y una estimación de amenazas para equipos guardados.
 

@@ -3,6 +3,7 @@ import { Dex } from '@pkmn/sim';
 import { MiembroEquipo } from '../models/equipo.model';
 import { efectoNaturaleza, estadisticaFinal, NATURALEZAS, validarValores } from './competitivo';
 import { parsearShowdown } from './showdown';
+import { buscarObjetoEquipable, OBJETOS_COMPETITIVOS } from './objetos-equipables';
 
 const set = [
   'Leaf (Bulbasaur) (F) @ Leftovers', 'Ability: Overgrow', 'Level: 50', 'Modest Nature',
@@ -16,6 +17,17 @@ function miembro(texto = set): MiembroEquipo {
 }
 
 describe('Estadísticas e importación competitiva', () => {
+  it('ofrece objetos con efecto en combate y preserva los identificadores de equipos anteriores', () => {
+    const seleccionables = new Set(OBJETOS_COMPETITIVOS.map((o) => o.clave));
+    for (const objeto of ['leftovers', 'heavy-duty-boots', 'light-clay', 'lagging-tail', 'sitrus-berry', 'charizardite-x']) {
+      expect(seleccionables.has(objeto), objeto).toBe(true);
+    }
+    for (const objeto of ['dome-fossil', 'old-amber', 'rare-bone', 'everstone', 'fire-stone', 'ability-patch']) {
+      expect(seleccionables.has(objeto), objeto).toBe(false);
+    }
+    expect(buscarObjetoEquipable('Dome Fossil')?.clave).toBe('dome-fossil');
+  });
+
   it('coincide con los efectos de las 25 naturalezas de Showdown', () => {
     const claves = { atk: 'attack', def: 'defense', spe: 'speed', spa: 'special-attack', spd: 'special-defense', hp: 'hp' };
     expect(NATURALEZAS).toHaveLength(25);

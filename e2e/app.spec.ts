@@ -96,6 +96,11 @@ test('recupera la Pokédex y persiste un cambio de idioma', async ({ page }) => 
 test('crea, importa, persiste y elimina un equipo', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pokedex-idioma', 'es'));
   await interceptar(page);
+  await page.route('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/*.png', (route) => {
+    if (!route.request().url().endsWith('/leftovers.png')) return route.fulfill({ status: 404 });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf1sAAAAASUVORK5CYII=', 'base64');
+    return route.fulfill({ contentType: 'image/png', body: png });
+  });
   await inicio(page);
   await page.locator('ion-tab-button[tab=tab2]').click();
   await page.locator('ion-fab-button').click();
@@ -129,10 +134,19 @@ test('crea, importa, persiste y elimina un equipo', async ({ page }) => {
   const equipado = editor.getByRole('button', { name: /^Objeto equipado/ });
   const buscarObjeto = editor.getByPlaceholder('Buscar objeto en español o inglés');
   await equipado.click();
+  await buscarObjeto.fill('Fósil Domo');
+  await expect(editor.getByText('No hay objetos que coincidan.')).toBeVisible();
   await buscarObjeto.fill("King's Rock");
-  await expect(editor.getByRole('button', { name: /Roca del Rey.*Prohibido por el formato/ })).toBeVisible();
+  const roca = editor.getByRole('button', { name: /Roca del Rey.*Prohibido por el formato/ });
+  await roca.scrollIntoViewIfNeeded();
+  await expect(roca.locator('ion-icon')).toBeVisible();
   await buscarObjeto.fill('Leftovers');
-  await editor.getByRole('button', { name: 'Restos', exact: true }).click();
+  const restos = editor.getByRole('button', { name: 'Restos', exact: true });
+  await restos.scrollIntoViewIfNeeded();
+  const sprite = restos.locator('img');
+  await expect(sprite).toHaveAttribute('src', /sprites\/items\/leftovers\.png$/);
+  await expect.poll(() => sprite.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await restos.click();
   await expect(equipado).toHaveAccessibleName(/Restos/);
   await editor.getByRole('button', { name: 'Guardar', exact: true }).click();
   await page.locator('ion-button:has(ion-icon[name=share-outline])').click();
